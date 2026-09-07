@@ -19,6 +19,7 @@
     .logo img{width:100%;height:100%;object-fit:cover;display:block}
     .brand h1{margin:0;font-size:22px;font-weight:800}
     .brand .sub{color:var(--mut);font-size:13px}
+    .brand .organizer{color:var(--fg);font-size:17px;font-weight:800;margin-top:2px;letter-spacing:.1px}
     .event-logo{height:48px;width:auto;max-width:240px;object-fit:contain;display:block}
     .powered-by{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--mut);margin-top:5px}
     .powered-by img{width:15px;height:15px;border-radius:4px;object-fit:cover;flex-shrink:0}
@@ -74,11 +75,8 @@
   <div class="brand">
     <img src="/static/fitcom-logo.png" alt="FITCOM 4.0 — Universitas Dinamika" class="event-logo">
     <div>
-      <div class="sub">Faculty of Informatics Technology Competition · Universitas Dinamika</div>
-      <div class="powered-by">
-        <img src="/static/blueforge-icon.png" alt="BlueForge">
-        <span>Platform by <strong>BlueForge</strong> · dibuat oleh n0xnull</span>
-      </div>
+      <div class="sub">Faculty of Informatics Technology Competition</div>
+      <div class="organizer">Universitas Dinamika</div>
     </div>
   </div>
 
@@ -145,6 +143,11 @@
   <div class="card hidden" id="checks-card">
     <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px"><span style="font-weight:800;font-size:16px">Tugas Hardening</span><span class="muted" id="checks-count" style="font-size:12px"></span></div>
     <div id="checks"></div>
+  </div>
+
+  <div class="powered-by" style="justify-content:center;margin-top:22px;padding-top:14px;border-top:1px solid var(--line)">
+    <img src="/static/blueforge-icon.png" alt="BlueForge">
+    <span>Platform by <strong>BlueForge</strong> · built by n0xnull</span>
   </div>
 </div>
 

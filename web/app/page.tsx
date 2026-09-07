@@ -1,7 +1,7 @@
 "use client";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase";
-import { EventBrandHeader } from "@/components/branding";
+import { EventBrandHeader, PoweredByBlueForge } from "@/components/branding";
 
 type Row = { participant_id: string; full_name: string; school: string | null;
   total_score: number; rank: number; status: string };
@@ -190,9 +190,12 @@ export default function Leaderboard() {
         </table>
       </div>
 
-      <div className="small muted" style={{ textAlign: "center", display: "flex", justifyContent: "center", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-        <span className="live-tag"><span className="live-dot" /> Live</span>
-        <span>· Papan skor memperbarui otomatis</span>
+      <div style={{ marginTop: 8, display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
+        <div className="small muted" style={{ textAlign: "center", display: "flex", justifyContent: "center", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+          <span className="live-tag"><span className="live-dot" /> Live</span>
+          <span>· Papan skor memperbarui otomatis</span>
+        </div>
+        <PoweredByBlueForge align="center" />
       </div>
     </div>
   );

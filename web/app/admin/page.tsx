@@ -1,6 +1,6 @@
 "use client";
 import { Fragment, useEffect, useState } from "react";
-import { EventBrandHeader } from "@/components/branding";
+import { EventBrandHeader, PoweredByBlueForge } from "@/components/branding";
 
 type Comp = {
   id: string; name: string; difficulty: string; status: string;
@@ -156,6 +156,9 @@ export default function Admin() {
               <a href="/" style={{ alignSelf: "center" }}>← Leaderboard</a>
             </div>
           </div>
+          <div style={{ marginTop: 16, display: "flex", justifyContent: "center" }}>
+            <PoweredByBlueForge align="center" />
+          </div>
         </div>
         {toast && <div className={"toast " + toast.k}>{toast.m}</div>}
       </div>
@@ -307,7 +310,10 @@ export default function Admin() {
       </div>
 
       <div className="small muted" style={{ textAlign: "center", marginTop: 8 }}>
-        BlueForge · Admin Console
+        Admin Console
+      </div>
+      <div style={{ display: "flex", justifyContent: "center", marginTop: 6 }}>
+        <PoweredByBlueForge align="center" />
       </div>
 
       {toast && <div className={"toast " + toast.k}>{toast.m}</div>}
