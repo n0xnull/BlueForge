@@ -15,7 +15,7 @@ type Detail = { participant: { full_name: string; school: string | null; status:
 const STATUS_LABEL: Record<string, string> = {
   waiting: "Menunggu", running: "Berlangsung", paused: "Jeda", ended: "Selesai", archived: "Arsip",
 };
-const DIFF_LABEL: Record<string, string> = { easy: "Mudah", medium: "Medium", hard: "Hard" };
+const DIFF_LABEL: Record<string, string> = { easy: "Mudah", medium: "Medium", hard: "Hard", fitcom: "FITCOM" };
 const MEDAL = ["🥇", "🥈", "🥉"];
 
 export default function Leaderboard() {

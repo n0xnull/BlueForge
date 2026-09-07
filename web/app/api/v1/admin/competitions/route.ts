@@ -43,11 +43,12 @@ export async function POST(req: NextRequest) {
   if (action === "create") {
     // Validasi `difficulty` terhadap tabel `difficulties` sendiri (bukan
     // daftar hardcoded ["easy","medium","hard"] seperti sebelumnya) --
-    // sebelumnya memilih preset apa pun di luar 3 itu (mis. "fitcom", yang
-    // baru ditambah v0.4) akan DIAM-DIAM jatuh ke "easy" tanpa error sama
-    // sekali, jadi panitia bisa salah bikin sesi 6-soal padahal mengira
-    // sudah memilih FITCOM 30-soal. Sekarang divalidasi dgn query nyata,
-    // dan preset baru di masa depan otomatis kepakai tanpa perlu ubah kode.
+    // sebelumnya memilih preset apa pun di luar 3 itu (mis. "fitcom", waktu
+    // pertama ditambah di v0.4) akan DIAM-DIAM jatuh ke "easy" tanpa error
+    // sama sekali, jadi panitia bisa salah bikin sesi 6-soal padahal
+    // mengira sudah memilih preset FITCOM (kini 50 soal, v0.5). Sekarang
+    // divalidasi dgn query nyata, dan preset baru di masa depan otomatis
+    // kepakai tanpa perlu ubah kode.
     let difficulty = String(body.difficulty || "easy");
     let { data: diff } = await db
       .from("difficulties")

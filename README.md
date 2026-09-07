@@ -216,7 +216,8 @@ START`) → sign and send. Full design in
 - **v0.2** — 15 checks across 3 real difficulty tiers, kiosk companion app, admin auto-refresh, agent clock-skew fix.
 - **v0.4** — 30 checks total (+15 new, including `root_home_perm`), a dedicated **FITCOM**
   preset (all 30, sized for a ~2.5h event) with checks in genuine
-  easiest-to-hardest order, 30% hint policy (20% conceptual, 10% command) randomly distributed,
+  easiest-to-hardest order, guiding-only hints (never a ready-made fix command) on ~25% of
+  checks, randomly distributed,
   instant DQ alert popups + leaderboard badges, red checkmark pre-fix indicators across all UIs,
   nonce anti-replay, admin login rate limiting, CSV export,
   and an agent that survives a participant's VM crashing or rebooting

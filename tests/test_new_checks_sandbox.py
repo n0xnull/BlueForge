@@ -254,13 +254,11 @@ def test_password_warn_age_set():
     mod = load_check("password_warn_age_set")
     with tempfile.TemporaryDirectory() as d:
         p = os.path.join(d, "login.defs")
-        _write(p, "PASS_WARN_AGE	0
-")
+        _write(p, "PASS_WARN_AGE\t0\n")
         r = mod.run({"login_defs": p})
         check("password_warn_age: vulnerable(0) -> FAIL", r["passed"] is False)
 
-        _write(p, "PASS_WARN_AGE	7
-")
+        _write(p, "PASS_WARN_AGE\t7\n")
         r = mod.run({"login_defs": p})
         check("password_warn_age: fixed(7) -> PASS", r["passed"] is True)
 
@@ -269,13 +267,11 @@ def test_login_retries_limited():
     mod = load_check("login_retries_limited")
     with tempfile.TemporaryDirectory() as d:
         p = os.path.join(d, "login.defs")
-        _write(p, "LOGIN_RETRIES	9999
-")
+        _write(p, "LOGIN_RETRIES\t9999\n")
         r = mod.run({"login_defs": p})
         check("login_retries: vulnerable(9999) -> FAIL", r["passed"] is False)
 
-        _write(p, "LOGIN_RETRIES	5
-")
+        _write(p, "LOGIN_RETRIES\t5\n")
         r = mod.run({"login_defs": p})
         check("login_retries: fixed(5) -> PASS", r["passed"] is True)
 
@@ -284,13 +280,11 @@ def test_inactive_lock_policy_set():
     mod = load_check("inactive_lock_policy_set")
     with tempfile.TemporaryDirectory() as d:
         p = os.path.join(d, "useradd")
-        _write(p, "INACTIVE=-1
-")
+        _write(p, "INACTIVE=-1\n")
         r = mod.run({"useradd_defaults_path": p})
         check("inactive_lock: vulnerable(-1) -> FAIL", r["passed"] is False)
 
-        _write(p, "INACTIVE=30
-")
+        _write(p, "INACTIVE=30\n")
         r = mod.run({"useradd_defaults_path": p})
         check("inactive_lock: fixed(30) -> PASS", r["passed"] is True)
 
@@ -299,8 +293,7 @@ def test_cron_dir_perm_hardened():
     mod = load_check("cron_dir_perm_hardened")
     with tempfile.TemporaryDirectory() as d:
         p = os.path.join(d, "crontab")
-        _write(p, "* * * * * root /bin/true
-")
+        _write(p, "* * * * * root /bin/true\n")
         os.chmod(p, 0o666)
         r = mod.run({"crontab_path": p})
         check("cron_dir_perm: vulnerable(0666) -> FAIL", r["passed"] is False)
@@ -314,8 +307,7 @@ def test_sentinel_log_perm_hardened():
     mod = load_check("sentinel_log_perm_hardened")
     with tempfile.TemporaryDirectory() as d:
         p = os.path.join(d, "audit.log")
-        _write(p, "log
-")
+        _write(p, "log\n")
         os.chmod(p, 0o666)
         r = mod.run({"audit_log_path": p})
         check("sentinel_log_perm: vulnerable(0666) -> FAIL", r["passed"] is False)
@@ -329,15 +321,11 @@ def test_sudoers_secure_path_set():
     mod = load_check("sudoers_secure_path_set")
     with tempfile.TemporaryDirectory() as d:
         p = os.path.join(d, "sudoers")
-        _write(p, "root ALL=(ALL:ALL) ALL
-# Defaults secure_path="/usr/bin"
-")
+        _write(p, "root ALL=(ALL:ALL) ALL\n# Defaults secure_path=\"/usr/bin\"\n")
         r = mod.run({"sudoers_path": p})
         check("sudoers_secure_path: dikomentari -> FAIL", r["passed"] is False)
 
-        _write(p, "root ALL=(ALL:ALL) ALL
-Defaults        secure_path="/usr/bin:/bin"
-")
+        _write(p, "root ALL=(ALL:ALL) ALL\nDefaults        secure_path=\"/usr/bin:/bin\"\n")
         r = mod.run({"sudoers_path": p})
         check("sudoers_secure_path: aktif -> PASS", r["passed"] is True)
 
@@ -346,8 +334,7 @@ def test_sudoers_nopasswd_backdoor_removed():
     mod = load_check("sudoers_nopasswd_backdoor_removed")
     with tempfile.TemporaryDirectory() as d:
         p = os.path.join(d, "99-dhc-nopasswd")
-        _write(p, "svc-deploy ALL=(ALL) NOPASSWD:ALL
-")
+        _write(p, "svc-deploy ALL=(ALL) NOPASSWD:ALL\n")
         r = mod.run({"sudoers_backdoor_path": p})
         check("sudoers_nopasswd: file ada -> FAIL", r["passed"] is False)
 
@@ -359,13 +346,11 @@ def test_suspicious_authorized_key_removed():
     mod = load_check("suspicious_authorized_key_removed")
     with tempfile.TemporaryDirectory() as d:
         p = os.path.join(d, "authorized_keys")
-        _write(p, "ssh-ed25519 AAAAFAKE dhc-planted-key
-")
+        _write(p, "ssh-ed25519 AAAAFAKE dhc-planted-key\n")
         r = mod.run({"authorized_keys_path": p})
         check("suspicious_authorized_key: kunci tertanam ada -> FAIL", r["passed"] is False)
 
-        _write(p, "ssh-ed25519 AAAAREAL panitia@laptop
-")
+        _write(p, "ssh-ed25519 AAAAREAL panitia@laptop\n")
         r = mod.run({"authorized_keys_path": p})
         check("suspicious_authorized_key: kunci asli lain (bukan planted) -> PASS", r["passed"] is True)
 
@@ -377,9 +362,7 @@ def test_rogue_binary_removed():
     mod = load_check("rogue_binary_removed")
     with tempfile.TemporaryDirectory() as d:
         p = os.path.join(d, "sysmon-agent")
-        _write(p, "#!/bin/bash
-exit 0
-")
+        _write(p, "#!/bin/bash\nexit 0\n")
         r = mod.run({"rogue_binary_path": p})
         check("rogue_binary: ada -> FAIL", r["passed"] is False)
 
@@ -391,9 +374,7 @@ def test_rc_local_persistence_removed():
     mod = load_check("rc_local_persistence_removed")
     with tempfile.TemporaryDirectory() as d:
         p = os.path.join(d, "dhc-persist.service")
-        _write(p, "[Service]
-ExecStart=/usr/bin/touch /tmp/x
-")
+        _write(p, "[Service]\nExecStart=/usr/bin/touch /tmp/x\n")
         r = mod.run({"unit_path": p})
         check("rc_local_persistence: unit ada -> FAIL", r["passed"] is False)
 
@@ -405,8 +386,7 @@ def test_hidden_suid_backdoor_removed():
     mod = load_check("hidden_suid_backdoor_removed")
     with tempfile.TemporaryDirectory() as d:
         p = os.path.join(d, ".svc-helper")
-        _write(p, "fake bash
-")
+        _write(p, "fake bash\n")
         os.chmod(p, 0o4755)
         r = mod.run({"hidden_suid_path": p})
         check("hidden_suid: ada + SUID -> FAIL", r["passed"] is False)
@@ -438,13 +418,11 @@ def test_unauthorized_group_membership_removed():
     mod = load_check("unauthorized_group_membership_removed")
     with tempfile.TemporaryDirectory() as d:
         p = os.path.join(d, "group")
-        _write(p, "disk:x:6:auditor
-")
+        _write(p, "disk:x:6:auditor\n")
         r = mod.run({"group_path": p})
         check("unauthorized_group: auditor masih di grup disk -> FAIL", r["passed"] is False)
 
-        _write(p, "disk:x:6:
-")
+        _write(p, "disk:x:6:\n")
         r = mod.run({"group_path": p})
         check("unauthorized_group: sudah dicabut -> PASS", r["passed"] is True)
 
