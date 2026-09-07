@@ -1,0 +1,9 @@
+code: tcp_timestamps_disabled
+title: "Nonaktifkan TCP Timestamps"
+description: "Fitur TCP timestamps pada kernel harus dinonaktifkan agar tidak membocorkan estimasi uptime sistem yang dapat dipakai penyerang untuk fingerprinting."
+points: 10
+is_penalty: false
+must_stay_passing: false
+category: network
+difficulty_tags: [hard, fitcom]
+schema_version: "1.0"

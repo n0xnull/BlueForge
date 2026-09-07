@@ -1,0 +1,9 @@
+code: cron_dir_perm_hardened
+title: "Amankan Izin Akses /etc/crontab"
+description: "Berkas jadwal tugas sistem (/etc/crontab), yang dijalankan dengan hak akses root, tidak boleh dapat diubah oleh grup atau pengguna lain."
+points: 10
+is_penalty: false
+must_stay_passing: false
+category: permission
+difficulty_tags: [hard, fitcom]
+schema_version: "1.0"

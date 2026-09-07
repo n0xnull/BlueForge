@@ -1,0 +1,9 @@
+code: ptrace_scope_restricted
+title: "Batasi Ruang Lingkup Ptrace (Yama)"
+description: "Kernel harus membatasi proses mana yang boleh melakukan ptrace terhadap proses lain, untuk mencegah pencurian kredensial/memori lintas proses."
+points: 10
+is_penalty: false
+must_stay_passing: false
+category: kernel
+difficulty_tags: [hard, fitcom]
+schema_version: "1.0"

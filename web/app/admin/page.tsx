@@ -1,5 +1,6 @@
 "use client";
 import { Fragment, useEffect, useState } from "react";
+import { EventBrandHeader } from "@/components/branding";
 
 type Comp = {
   id: string; name: string; difficulty: string; status: string;
@@ -13,7 +14,7 @@ type Part = {
 };
 
 const DIFF_LABEL: Record<string, string> = { easy: "Mudah", medium: "Medium", hard: "Hard", fitcom: "FITCOM" };
-const DIFF_DEFAULT_MIN: Record<string, number> = { easy: 120, medium: 90, hard: 60, fitcom: 150 };
+const DIFF_DEFAULT_MIN: Record<string, number> = { easy: 120, medium: 150, hard: 180, fitcom: 240 };
 
 export default function Admin() {
   const [authed, setAuthed] = useState<boolean | null>(null);
@@ -134,12 +135,7 @@ export default function Admin() {
   }
 
   // ---------- render ----------
-  const Brand = (
-    <div className="brand">
-      <div className="logo"><img src="/blueforge-icon-256.png" alt="BlueForge" /></div>
-      <div><h1>BlueForge · Admin</h1><div className="sub">Kelola lomba & peserta</div></div>
-    </div>
-  );
+  const Brand = <EventBrandHeader tag="Admin" />;
 
   if (authed === null) {
     return <div className="wrap"><div className="empty"><span className="spinner" /> Memuat…</div></div>;
@@ -184,9 +180,9 @@ export default function Admin() {
           <div><label>Tingkat kesulitan</label>
             <select value={difficulty} onChange={(e) => onDifficultyChange(e.target.value)}>
               <option value="easy">Mudah (Easy) · 6 soal</option>
-              <option value="medium">Medium · 11 soal</option>
-              <option value="hard">Hard · 15 soal</option>
-              <option value="fitcom">FITCOM (Event) · 30 soal</option>
+              <option value="medium">Medium · 30 soal</option>
+              <option value="hard">Hard · 50 soal (semua, tanpa hint)</option>
+              <option value="fitcom">FITCOM (Event) · 50 soal</option>
             </select></div>
           <div><label>Durasi pengerjaan (menit)</label>
             <input type="number" min={1} value={durationMin}
@@ -308,6 +304,10 @@ export default function Admin() {
             )}
           </div>
         ))}
+      </div>
+
+      <div className="small muted" style={{ textAlign: "center", marginTop: 8 }}>
+        BlueForge · Admin Console
       </div>
 
       {toast && <div className={"toast " + toast.k}>{toast.m}</div>}

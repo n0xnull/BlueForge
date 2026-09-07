@@ -1,0 +1,10 @@
+code: rc_local_persistence_removed
+title: "Hapus Mekanisme Persistensi Saat Boot"
+description: "Sebuah unit systemd tersembunyi menjalankan ulang mekanisme kompromi setiap kali sistem boot (persistence), membuat perbaikan manual bisa hilang lagi setelah reboot. Unit ini harus dihentikan dan dihapus."
+points: 10
+is_penalty: false
+must_stay_passing: false
+category: persistence
+hint_basic: "Cek daftar unit systemd yang ter-enable di /etc/systemd/system/ -- cari nama unit yang tidak familiar dan bukan bagian dari instalasi standar."
+difficulty_tags: [hard, fitcom]
+schema_version: "1.0"

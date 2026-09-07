@@ -58,6 +58,11 @@ export async function GET(req: NextRequest) {
     ].map(csvEscape).join(","));
   });
 
+  // Baris kredit platform di kop bawah CSV -- lihat NOTICE.md. Baris kosong
+  // dulu supaya tidak dianggap kolom data tambahan oleh Excel/spreadsheet.
+  lines.push("");
+  lines.push(csvEscape("Digenerate oleh BlueForge (github.com/n0xnull/BlueForge) — dibuat oleh n0xnull"));
+
   // BOM UTF-8 di depan supaya Excel (Windows) menampilkan karakter Indonesia
   // (mis. é, huruf besar/kecil dengan diakritik di nama sekolah) dgn benar.
   const csv = "\uFEFF" + lines.join("\r\n") + "\r\n";

@@ -1,0 +1,9 @@
+code: login_retries_limited
+title: "Batasi Percobaan Login Konsol"
+description: "Jumlah maksimum percobaan gagal login pada konsol lokal (LOGIN_RETRIES) harus dibatasi untuk memitigasi serangan brute force di terminal."
+points: 10
+is_penalty: false
+must_stay_passing: false
+category: policy
+difficulty_tags: [hard, fitcom]
+schema_version: "1.0"

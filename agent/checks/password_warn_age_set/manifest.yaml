@@ -1,0 +1,10 @@
+code: password_warn_age_set
+title: "Terapkan Peringatan Dini Kedaluwarsa Kata Sandi"
+description: "Kebijakan kata sandi sistem harus memberi peringatan dini kepada pengguna beberapa hari sebelum kata sandi mereka kedaluwarsa (PASS_WARN_AGE)."
+points: 10
+is_penalty: false
+must_stay_passing: false
+category: policy
+hint_basic: "Cek nilai PASS_WARN_AGE di /etc/login.defs -- bandingkan cara editnya dengan soal PASS_MAX_DAYS/PASS_MIN_DAYS yang sudah pernah kamu benerin."
+difficulty_tags: [hard, fitcom]
+schema_version: "1.0"

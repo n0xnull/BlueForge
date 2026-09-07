@@ -53,6 +53,15 @@ a:hover { text-decoration: underline; }
 .brand h1 { font-size: 18px; margin: 0; font-weight: 800; letter-spacing: .2px; }
 .brand .sub { font-size: 12px; color: var(--mut); margin-top: 1px; }
 
+/* Logo event (mis. FITCOM) -- lockup lebar, beda aspek dari .logo (ikon persegi) */
+.event-logo { height: 42px; width: auto; max-width: 230px; object-fit: contain; display: block; }
+
+/* Kredit platform permanen -- lihat web/components/branding.tsx & NOTICE.md */
+.powered-by { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--mut); margin-top: 4px; }
+.powered-by img { width: 15px; height: 15px; border-radius: 4px; object-fit: cover; flex-shrink: 0; }
+.powered-by a { color: var(--mut); text-decoration: underline; text-underline-offset: 2px; }
+.powered-by a:hover { color: var(--fg); }
+
 /* Cards */
 .card { background: linear-gradient(180deg, var(--card), var(--bg2)); border: 1px solid var(--line);
   border-radius: var(--radius); padding: 18px; margin-bottom: 16px; box-shadow: var(--shadow);

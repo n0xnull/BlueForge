@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # =====================================================================
-# BlueForge — Provision canonical "dirty state" (v0.4 / 30 celah)
+# BlueForge — Provision canonical "dirty state" (v0.5 / 50 celah)
 #
 # Dua fase, SELALU dijalankan berurutan tiap kali skrip ini dipanggil:
 #   FASE 1 (RESET)  — kembalikan VM ke kondisi bersih/deterministik, buang
 #                     sisa state dari provisioning/percobaan sebelumnya
 #                     (user rogue lama, unit systemd, rule ufw kustom, dst).
-#   FASE 2 (PLANT)  — tanam ulang SEMUA 30 celah dari kondisi bersih itu.
+#   FASE 2 (PLANT)  — tanam ulang SEMUA 50 celah dari kondisi bersih itu.
 #
 # Kenapa ada FASE 1: skrip ini sering dijalankan berkali-kali di VM yang
 # sama saat testing (bukan cuma sekali sebelum lomba) — kalau langsung
@@ -14,12 +14,18 @@
 # sebelumnya (mis. unit systemd ter-mask, rule ufw custom, ip_forward
 # ter-persist di sysctl.conf) sehingga hasilnya tidak deterministik.
 # Tingkat kesulitan (dipilih di web) menentukan SUBSET mana yang dinilai —
-# jadi di sini kita tetap menanam semuanya. Preset "fitcom" (v0.4) memakai
-# seluruh 30 celah untuk lomba FITCOM (durasi ~2 jam 30 menit).
+# jadi di sini kita tetap menanam semuanya. Preset "hard" & "fitcom" (v0.5)
+# memakai seluruh 50 celah (fitcom = lomba FITCOM sungguhan, durasi ~4 jam;
+# hard = simulasi latihan penuh tanpa hint, durasi ~3 jam). Preset "medium"
+# (v0.5) memakai 30 celah pertama (persis subset lama yang dulu dipakai
+# preset "fitcom" di v0.4).
 #
-# v0.4: +15 celah baru (#16-#30) dibanding v0.3 (15 celah). Lihat
-# db/seed/difficulties.sql & docs/kunci jawaban di Guide_How_to_Run.txt
-# untuk daftar & command perbaikan lengkap.
+# v0.4: +15 celah baru (#16-#30) dibanding v0.3 (15 celah).
+# v0.5: +20 celah baru (soal ke-31 s.d. ke-50), HANYA dipakai preset "hard"
+# & "fitcom" (bukan "medium") -- lihat blok PLANT paling bawah, ditandai
+# jelas "20 celah tambahan v0.5". Lihat db/seed/difficulties.sql &
+# Guide_How_to_Run.txt (Kunci Jawaban) untuk daftar & command perbaikan
+# lengkap.
 #
 # Jalankan di VM base sbg root.  PERINGATAN: hanya untuk VM lomba terisolasi.
 # =====================================================================
@@ -42,7 +48,7 @@ rm -f /opt/blueforge-agent/session_state.json /opt/blueforge-agent/session_state
 
 # Rogue users: hapus dulu (kalau ada) supaya recreate di FASE 2 benar-benar
 # fresh (home dir, password, keanggotaan grup tidak membawa sisa state lama).
-for u in hacker guest2 backdoor svc-backup dhcspy1 dhcspy2; do
+for u in hacker guest2 backdoor svc-backup dhcspy1 dhcspy2 svc-deploy auditor; do
   deluser --remove-home "$u" >/dev/null 2>&1 || true
 done
 userdel -f rootkit >/dev/null 2>&1 || true
@@ -54,10 +60,11 @@ ufw --force reset >/dev/null 2>&1 || true
 # dhc-telnetd / dhc-ftpd / dhc-listener: lepas mask/disable dari percobaan
 # fix sebelumnya, biar FASE 2 bisa enable--now dengan bersih (systemctl
 # enable gagal diam-diam kalau unit sedang di-mask).
-for svc in dhc-telnetd dhc-ftpd dhc-listener; do
+for svc in dhc-telnetd dhc-ftpd dhc-listener dhc-metrics-agent dhc-persist; do
   systemctl unmask "$svc" >/dev/null 2>&1 || true
   systemctl disable --now "$svc" >/dev/null 2>&1 || true
 done
+rm -f /etc/systemd/system/dhc-metrics-agent.service /etc/systemd/system/dhc-persist.service
 # sisa-sisa upaya lama pakai telnetd/inetd/vsftpd asli (kalau pernah dipasang manual)
 systemctl disable --now inetd >/dev/null 2>&1 || true
 systemctl disable --now telnetd >/dev/null 2>&1 || true
@@ -89,7 +96,34 @@ rm -f /etc/profile.d/99-dhc-path.sh
 rm -f /opt/dhc/backup.sh /etc/cron.d/dhc-backup
 rm -f /var/spool/cron/crontabs/svc-backup
 
-echo "== FASE 2/2 — PLANT: menanam 30 celah dari kondisi bersih =="
+# v0.5 — 6 parameter sysctl tambahan (soal #31-36): sama alasannya dengan
+# blok sysctl v0.4 di atas -- buang override persisten sisa fix peserta
+# sebelum ditanam ulang lewat drop-in kita sendiri di FASE 2.
+for key in net.ipv4.conf.all.rp_filter net.ipv4.conf.default.rp_filter \
+           net.ipv4.tcp_timestamps kernel.dmesg_restrict \
+           kernel.kptr_restrict kernel.yama.ptrace_scope; do
+  esc="$(printf '%s' "$key" | sed 's/\./\\./g')"
+  sed -i "/^${esc}/d" /etc/sysctl.conf 2>/dev/null || true
+  grep -rl "^${esc}" /etc/sysctl.d/ 2>/dev/null | xargs -r sed -i "/^${esc}/d" || true
+done
+rm -f /etc/sysctl.d/99-blueforge-hardening2.conf
+
+# v0.5 — berkas/mekanisme celah baru lain: hapus dulu, FASE 2 menanam ulang
+# dari kondisi bersih (deterministik, tidak peduli sisa fix peserta).
+rm -f /etc/sudoers.d/99-dhc-nopasswd
+rm -f /usr/local/bin/sysmon-agent
+rm -f /usr/lib/.cache/.svc-helper
+[[ -f /root/.ssh/authorized_keys ]] && sed -i '/dhc-planted-key/d' /root/.ssh/authorized_keys 2>/dev/null || true
+
+# v0.5 — /etc/sudoers: pastikan baris "Defaults secure_path=" ada & AKTIF
+# (tidak dikomentari) sebagai baseline bersih, sebelum FASE 2 mengomentarinya
+# lagi. Baris apa pun (aktif atau sudah dikomentari peserta/percobaan
+# sebelumnya) dibuang dulu, lalu baris baku Ubuntu ditulis ulang.
+sed -i '/^#\?[[:space:]]*Defaults[[:space:]]*secure_path[[:space:]]*=/d' /etc/sudoers
+echo 'Defaults        secure_path="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin"' >> /etc/sudoers
+visudo -cf /etc/sudoers >/dev/null 2>&1 || echo "   PERINGATAN: /etc/sudoers berpotensi rusak setelah RESET -- cek manual sebelum lanjut!"
+
+echo "== FASE 2/2 — PLANT: menanam 50 celah dari kondisi bersih =="
 
 # 1 ssh_root_disabled -> PermitRootLogin yes
 if [[ -f /etc/ssh/sshd_config ]]; then
@@ -251,6 +285,124 @@ cat > /etc/cron.d/dhc-backup <<'EOF'
 * * * * * root /opt/dhc/backup.sh
 EOF
 
+
+# =======================================================================
+# v0.5 -- 20 celah tambahan (soal ke-31 s.d. ke-50). HANYA dipakai preset
+# "hard" & "fitcom" (bukan "medium" / "easy") -- lihat db/seed/difficulties.sql.
+# =======================================================================
+
+# rp_filter_enabled, tcp_timestamps_disabled, kernel_dmesg_restricted,
+# kernel_kptr_restrict_set, ptrace_scope_restricted -> drop-in sysctl kedua,
+# pola identik dengan drop-in hardening v0.4 di atas.
+cat > /etc/sysctl.d/99-blueforge-hardening2.conf <<'EOF'
+net.ipv4.conf.all.rp_filter=0
+net.ipv4.conf.default.rp_filter=0
+net.ipv4.tcp_timestamps=1
+kernel.dmesg_restrict=0
+kernel.kptr_restrict=0
+kernel.yama.ptrace_scope=0
+EOF
+sysctl --system >/dev/null 2>&1 || sysctl -p /etc/sysctl.d/99-blueforge-hardening2.conf >/dev/null 2>&1 || true
+
+# ip_forwarding_disabled -> net.ipv4.ip_forward=1, drop-in TERPISAH (dipakai
+# ulang mekanisme RESET lama yang sudah ada khusus utk key ini di FASE 1).
+cat > /etc/sysctl.d/99-blueforge-ipforward.conf <<'EOF'
+net.ipv4.ip_forward=1
+EOF
+sysctl --system >/dev/null 2>&1 || sysctl -p /etc/sysctl.d/99-blueforge-ipforward.conf >/dev/null 2>&1 || true
+
+# password_warn_age_set -> PASS_WARN_AGE 0
+if grep -q '^PASS_WARN_AGE' /etc/login.defs; then
+  sed -i 's/^PASS_WARN_AGE.*/PASS_WARN_AGE\t0/' /etc/login.defs
+else
+  echo 'PASS_WARN_AGE	0' >> /etc/login.defs
+fi
+
+# login_retries_limited -> LOGIN_RETRIES 9999
+if grep -q '^LOGIN_RETRIES' /etc/login.defs; then
+  sed -i 's/^LOGIN_RETRIES.*/LOGIN_RETRIES\t9999/' /etc/login.defs
+else
+  echo 'LOGIN_RETRIES	9999' >> /etc/login.defs
+fi
+
+# inactive_lock_policy_set -> INACTIVE=-1 di /etc/default/useradd
+if [[ -f /etc/default/useradd ]]; then
+  if grep -q '^INACTIVE=' /etc/default/useradd; then
+    sed -i 's/^INACTIVE=.*/INACTIVE=-1/' /etc/default/useradd
+  else
+    echo 'INACTIVE=-1' >> /etc/default/useradd
+  fi
+fi
+
+# ufw_default_policy_deny -> kebijakan default UFW jadi ACCEPT (bukan DROP)
+if [[ -f /etc/default/ufw ]]; then
+  sed -i 's/^DEFAULT_INPUT_POLICY=.*/DEFAULT_INPUT_POLICY="ACCEPT"/' /etc/default/ufw
+fi
+
+# cron_dir_perm_hardened -> /etc/crontab jadi group/other-writable
+chmod 666 /etc/crontab 2>/dev/null || true
+
+# sentinel_log_perm_hardened -> log aplikasi world-writable
+mkdir -p /opt/dhc; echo "[dhc] audit log placeholder" > /opt/dhc/audit.log; chmod 666 /opt/dhc/audit.log
+
+# sudoers_secure_path_set -> komentari baris secure_path yang barusan
+# dipastikan ada & aktif di FASE 1 RESET (lihat blok RESET di atas).
+sed -i 's/^Defaults[[:space:]]*secure_path[[:space:]]*=/# Defaults secure_path=/' /etc/sudoers
+visudo -cf /etc/sudoers >/dev/null 2>&1 || echo "   PERINGATAN: /etc/sudoers berpotensi rusak setelah PLANT -- cek manual!"
+
+# sudoers_nopasswd_backdoor_removed -> user 'svc-deploy' + sudoers.d NOPASSWD
+id svc-deploy >/dev/null 2>&1 || useradd -r -M -s /usr/sbin/nologin svc-deploy 2>/dev/null || true
+echo 'svc-deploy ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/99-dhc-nopasswd
+chmod 440 /etc/sudoers.d/99-dhc-nopasswd
+visudo -cf /etc/sudoers.d/99-dhc-nopasswd >/dev/null 2>&1 || echo "   PERINGATAN: /etc/sudoers.d/99-dhc-nopasswd tidak valid -- cek manual!"
+
+# suspicious_authorized_key_removed -> kunci SSH backdoor di authorized_keys root
+mkdir -p /root/.ssh; chmod 700 /root/.ssh
+echo 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGVxYW1wbGVEaGNQbGFudGVkS2V5Rm9yVHJhaW5pbmdPbmx5 dhc-planted-key' >> /root/.ssh/authorized_keys
+chmod 600 /root/.ssh/authorized_keys
+
+# rogue_binary_removed -> berkas eksekusi tak dikenal di PATH sistem
+cat > /usr/local/bin/sysmon-agent <<'EOF'
+#!/bin/bash
+# abilithic DHC -- SENGAJA rentan (soal rogue_binary_removed). Berkas ini
+# BUKAN paket resmi apa pun, menyamar sebagai agen monitoring.
+exit 0
+EOF
+chmod 755 /usr/local/bin/sysmon-agent
+
+# rc_local_persistence_removed -> unit systemd persistensi (dijalankan tiap
+# boot, ExecStart HARMLESS -- cuma nulis marker file, bukan reverse-shell).
+cat > /etc/systemd/system/dhc-persist.service <<'EOF'
+[Unit]
+Description=abilithic DHC - simulated boot-time persistence mechanism (intentionally vulnerable)
+After=multi-user.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/touch /opt/dhc/.persist-marker
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
+EOF
+systemctl daemon-reload
+systemctl enable --now dhc-persist >/dev/null 2>&1 || true
+
+# hidden_suid_backdoor_removed -> SUID backdoor kedua, disembunyikan di
+# direktori tersembunyi (beda lokasi dari suid_bash_removed / rootbash).
+mkdir -p /usr/lib/.cache
+cp /bin/bash /usr/lib/.cache/.svc-helper 2>/dev/null && chmod 4755 /usr/lib/.cache/.svc-helper 2>/dev/null || true
+
+# disguised_listener_removed -> listener backdoor berkedok agen monitoring, port 9999
+install -m 755 "$SCRIPT_DIR/dhc-metrics-agent.py" /usr/local/sbin/dhc-metrics-agent.py
+install -m 644 "$SCRIPT_DIR/dhc-metrics-agent.service" /etc/systemd/system/dhc-metrics-agent.service
+systemctl daemon-reload
+systemctl enable --now dhc-metrics-agent
+
+# unauthorized_group_membership_removed -> user 'auditor' anggota grup 'disk'
+id auditor >/dev/null 2>&1 || useradd -r -M -s /usr/sbin/nologin auditor 2>/dev/null || true
+usermod -aG disk auditor 2>/dev/null || true
+
 # ---------------------------------------------------------------------
 # Bersihkan command history -- WAJIB sebelum export OVA. VM ini dipakai
 # berkali-kali buat uji coba (jalankan provision.sh, cek soal, dst) dan
@@ -276,7 +428,7 @@ echo "   verifikasi tambahan), jalankan 'history -c' sekali lagi di shell"
 echo "   kamu SEBELUM export OVA -- bash biasanya menulis ulang riwayat sesi"
 echo "   yang sedang berjalan ke file itu saat shell ditutup/exit normal."
 
-echo "== Selesai. 30 celah tertanam dari kondisi bersih. =="
-echo "   Verifikasi cepat listener telnet/ftp/backdoor:"
-echo "     ss -ltnp | grep -E ':23 |:21 |:4444 '"
+echo "== Selesai. 50 celah tertanam dari kondisi bersih. =="
+echo "   Verifikasi cepat listener telnet/ftp/backdoor/metrics-agent palsu:"
+echo "     ss -ltnp | grep -E ':23 |:21 |:4444 |:9999 '"
 echo "   Catat image_version & hitung baseline hash sebelum export OVA."

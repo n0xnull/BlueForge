@@ -35,7 +35,7 @@
    sudo systemctl daemon-reload && sudo systemctl enable --now blueforge-agent
    ```
 4. **Tanam celah (canonical dirty state)** menggunakan `image/build/provision.sh`
-   sesuai daftar 5 check v0.1.
+   (menanam semua 50 celah v0.5 — lihat daftar di bawah).
 5. Catat `image_version` & hitung `canonical_baseline_hash`.
 6. **Export OVA**: `File → Export to OVF/OVA`. Hitung checksum:
    ```bash
@@ -43,31 +43,29 @@
    ```
 7. Unggah OVA + checksum ke Releases. Bagikan link ke peserta.
 
-## Daftar celah (30 check, v0.4)
+## Daftar celah (50 check, v0.5)
 
 `image/build/provision.sh` sekarang dua fase: **RESET** (bersihkan sisa
 provisioning/percobaan sebelumnya — user rogue lama, unit systemd, rule ufw
 kustom, override `ip_forward` yang ter-persist) lalu **PLANT** (tanam ulang
-semua 30 celah dari kondisi bersih itu). Aman dijalankan berkali-kali di VM
-yang sama saat testing — hasilnya selalu deterministik.
+semua 50 celah dari kondisi bersih itu — 30 celah lama v0.4 + 20 celah baru
+v0.5, langkah terakhir di skrip). Aman dijalankan berkali-kali di VM yang
+sama saat testing — hasilnya selalu deterministik.
 
-| code | Kondisi rentan (yang ditanam) |
-|---|---|
-| ssh_root_disabled | `PermitRootLogin yes` di sshd_config |
-| ufw_enabled | UFW inactive |
-| telnet_disabled | listener `dhc-telnetd.service` di port 23 (lihat catatan di bawah) |
-| rogue_user_removed | user `hacker` ditambahkan |
-| shadow_perm | `/etc/shadow` di-chmod 644 |
-| passwd_perm | `/etc/passwd` di-chmod 666 |
-| empty_password_removed | user `guest2` tanpa password |
-| uid0_unique | user `rootkit` ber-UID 0 |
-| root_home_perm | `/root` di-chmod 777 |
-| password_max_days | `PASS_MAX_DAYS 99999` di login.defs |
-| ssh_permitempty_disabled | `PermitEmptyPasswords yes` di sshd_config |
-| world_writable_removed | `/opt/dhc/secret.txt` di-chmod 777 |
-| suid_bash_removed | `/usr/local/bin/rootbash` (copy bash ber-bit SUID) |
-| rogue_sudo_removed | user `backdoor` ditambahkan ke grup sudo |
-| cron_backdoor_removed | `/etc/cron.d/dhc-backdoor` |
+> Daftar lengkap ke-50 kode check + kondisi rentan yang ditanam untuk
+> masing-masing **tidak diduplikasi di sini** (dokumen ini sudah 3 kali
+> ketinggalan zaman — sempat berhenti di 5, lalu 15 dari 30 — begitu daftar
+> soal bertambah). Sumber kebenaran tunggal ada di dua tempat yang SELALU
+> sinkron dengan kode:
+> - `image/build/provision.sh` — persis apa yang ditanam ke VM (baca komentar
+>   per-check di sana, dikelompokkan per rilis: v0.1 dasar, blok v0.4 "+15
+>   celah baru", blok v0.5 "20 celah tambahan").
+> - `agent/checks/<code>/manifest.yaml` — deskripsi soal per kode (dibaca
+>   peserta di kiosk) dan `agent/checks/<code>/check.py` — logika PASS/FAIL
+>   persis yang dijalankan agen.
+> - Untuk panitia: kunci jawaban lengkap (perintah fix per soal) ada di
+>   `KUNCI-JAWABAN-BlueForge.md`/`.txt` — disimpan DI LUAR repo git, lihat
+>   catatan di kepala berkas itu.
 
 > **Kenapa `telnet_disabled` tidak lagi pakai paket `telnetd`**: paket itu
 > sudah tak bisa diandalkan (kadang tak tersedia/tak bisa jalan lewat

@@ -1,0 +1,10 @@
+code: suspicious_authorized_key_removed
+title: "Hapus Kunci SSH Tidak Sah milik Root"
+description: "Kunci publik SSH yang tidak dikenal telah disisipkan ke daftar authorized_keys milik root, memungkinkan login sebagai root tanpa kata sandi. Kunci tersebut harus ditemukan dan dihapus."
+points: 10
+is_penalty: false
+must_stay_passing: false
+category: persistence
+hint_basic: "Periksa isi berkas /root/.ssh/authorized_keys -- cari baris kunci publik yang tidak pernah kamu/panitia tambahkan sendiri."
+difficulty_tags: [hard, fitcom]
+schema_version: "1.0"

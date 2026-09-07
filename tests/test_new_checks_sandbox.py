@@ -234,6 +234,220 @@ def test_duplicate_uid_removed():
         check("duplicate_uid: fixed(salah satu dihapus) -> PASS", r["passed"] is True)
 
 
+
+
+# =========================================================================
+# v0.5 -- 20 check baru (soal ke-31 s.d. ke-50). Sama gaya sandbox test di
+# atas: fixture sintetis lewat ctx override, bukan akses VM sungguhan.
+# =========================================================================
+
+def test_sysctl_checks_v05():
+    _sysctl_case("rp_filter_enabled", "rp_filter_path", "0", "1")
+    _sysctl_case("tcp_timestamps_disabled", "tcp_timestamps_path", "1", "0")
+    _sysctl_case("kernel_dmesg_restricted", "dmesg_restrict_path", "0", "1")
+    _sysctl_case("kernel_kptr_restrict_set", "kptr_restrict_path", "0", "2")
+    _sysctl_case("ptrace_scope_restricted", "ptrace_scope_path", "0", "1")
+    _sysctl_case("ip_forwarding_disabled", "ip_forward_path", "1", "0")
+
+
+def test_password_warn_age_set():
+    mod = load_check("password_warn_age_set")
+    with tempfile.TemporaryDirectory() as d:
+        p = os.path.join(d, "login.defs")
+        _write(p, "PASS_WARN_AGE	0
+")
+        r = mod.run({"login_defs": p})
+        check("password_warn_age: vulnerable(0) -> FAIL", r["passed"] is False)
+
+        _write(p, "PASS_WARN_AGE	7
+")
+        r = mod.run({"login_defs": p})
+        check("password_warn_age: fixed(7) -> PASS", r["passed"] is True)
+
+
+def test_login_retries_limited():
+    mod = load_check("login_retries_limited")
+    with tempfile.TemporaryDirectory() as d:
+        p = os.path.join(d, "login.defs")
+        _write(p, "LOGIN_RETRIES	9999
+")
+        r = mod.run({"login_defs": p})
+        check("login_retries: vulnerable(9999) -> FAIL", r["passed"] is False)
+
+        _write(p, "LOGIN_RETRIES	5
+")
+        r = mod.run({"login_defs": p})
+        check("login_retries: fixed(5) -> PASS", r["passed"] is True)
+
+
+def test_inactive_lock_policy_set():
+    mod = load_check("inactive_lock_policy_set")
+    with tempfile.TemporaryDirectory() as d:
+        p = os.path.join(d, "useradd")
+        _write(p, "INACTIVE=-1
+")
+        r = mod.run({"useradd_defaults_path": p})
+        check("inactive_lock: vulnerable(-1) -> FAIL", r["passed"] is False)
+
+        _write(p, "INACTIVE=30
+")
+        r = mod.run({"useradd_defaults_path": p})
+        check("inactive_lock: fixed(30) -> PASS", r["passed"] is True)
+
+
+def test_cron_dir_perm_hardened():
+    mod = load_check("cron_dir_perm_hardened")
+    with tempfile.TemporaryDirectory() as d:
+        p = os.path.join(d, "crontab")
+        _write(p, "* * * * * root /bin/true
+")
+        os.chmod(p, 0o666)
+        r = mod.run({"crontab_path": p})
+        check("cron_dir_perm: vulnerable(0666) -> FAIL", r["passed"] is False)
+
+        os.chmod(p, 0o644)
+        r = mod.run({"crontab_path": p})
+        check("cron_dir_perm: fixed(0644) -> PASS", r["passed"] is True)
+
+
+def test_sentinel_log_perm_hardened():
+    mod = load_check("sentinel_log_perm_hardened")
+    with tempfile.TemporaryDirectory() as d:
+        p = os.path.join(d, "audit.log")
+        _write(p, "log
+")
+        os.chmod(p, 0o666)
+        r = mod.run({"audit_log_path": p})
+        check("sentinel_log_perm: vulnerable(0666) -> FAIL", r["passed"] is False)
+
+        os.chmod(p, 0o640)
+        r = mod.run({"audit_log_path": p})
+        check("sentinel_log_perm: fixed(0640) -> PASS", r["passed"] is True)
+
+
+def test_sudoers_secure_path_set():
+    mod = load_check("sudoers_secure_path_set")
+    with tempfile.TemporaryDirectory() as d:
+        p = os.path.join(d, "sudoers")
+        _write(p, "root ALL=(ALL:ALL) ALL
+# Defaults secure_path="/usr/bin"
+")
+        r = mod.run({"sudoers_path": p})
+        check("sudoers_secure_path: dikomentari -> FAIL", r["passed"] is False)
+
+        _write(p, "root ALL=(ALL:ALL) ALL
+Defaults        secure_path="/usr/bin:/bin"
+")
+        r = mod.run({"sudoers_path": p})
+        check("sudoers_secure_path: aktif -> PASS", r["passed"] is True)
+
+
+def test_sudoers_nopasswd_backdoor_removed():
+    mod = load_check("sudoers_nopasswd_backdoor_removed")
+    with tempfile.TemporaryDirectory() as d:
+        p = os.path.join(d, "99-dhc-nopasswd")
+        _write(p, "svc-deploy ALL=(ALL) NOPASSWD:ALL
+")
+        r = mod.run({"sudoers_backdoor_path": p})
+        check("sudoers_nopasswd: file ada -> FAIL", r["passed"] is False)
+
+        r = mod.run({"sudoers_backdoor_path": os.path.join(d, "tidak-ada")})
+        check("sudoers_nopasswd: file dihapus -> PASS", r["passed"] is True)
+
+
+def test_suspicious_authorized_key_removed():
+    mod = load_check("suspicious_authorized_key_removed")
+    with tempfile.TemporaryDirectory() as d:
+        p = os.path.join(d, "authorized_keys")
+        _write(p, "ssh-ed25519 AAAAFAKE dhc-planted-key
+")
+        r = mod.run({"authorized_keys_path": p})
+        check("suspicious_authorized_key: kunci tertanam ada -> FAIL", r["passed"] is False)
+
+        _write(p, "ssh-ed25519 AAAAREAL panitia@laptop
+")
+        r = mod.run({"authorized_keys_path": p})
+        check("suspicious_authorized_key: kunci asli lain (bukan planted) -> PASS", r["passed"] is True)
+
+        r = mod.run({"authorized_keys_path": os.path.join(d, "tidak-ada")})
+        check("suspicious_authorized_key: file tidak ada -> PASS", r["passed"] is True)
+
+
+def test_rogue_binary_removed():
+    mod = load_check("rogue_binary_removed")
+    with tempfile.TemporaryDirectory() as d:
+        p = os.path.join(d, "sysmon-agent")
+        _write(p, "#!/bin/bash
+exit 0
+")
+        r = mod.run({"rogue_binary_path": p})
+        check("rogue_binary: ada -> FAIL", r["passed"] is False)
+
+        r = mod.run({"rogue_binary_path": os.path.join(d, "tidak-ada")})
+        check("rogue_binary: dihapus -> PASS", r["passed"] is True)
+
+
+def test_rc_local_persistence_removed():
+    mod = load_check("rc_local_persistence_removed")
+    with tempfile.TemporaryDirectory() as d:
+        p = os.path.join(d, "dhc-persist.service")
+        _write(p, "[Service]
+ExecStart=/usr/bin/touch /tmp/x
+")
+        r = mod.run({"unit_path": p})
+        check("rc_local_persistence: unit ada -> FAIL", r["passed"] is False)
+
+        r = mod.run({"unit_path": os.path.join(d, "tidak-ada")})
+        check("rc_local_persistence: unit dihapus -> PASS", r["passed"] is True)
+
+
+def test_hidden_suid_backdoor_removed():
+    mod = load_check("hidden_suid_backdoor_removed")
+    with tempfile.TemporaryDirectory() as d:
+        p = os.path.join(d, ".svc-helper")
+        _write(p, "fake bash
+")
+        os.chmod(p, 0o4755)
+        r = mod.run({"hidden_suid_path": p})
+        check("hidden_suid: ada + SUID -> FAIL", r["passed"] is False)
+
+        os.chmod(p, 0o755)
+        r = mod.run({"hidden_suid_path": p})
+        check("hidden_suid: SUID dicabut -> PASS", r["passed"] is True)
+
+        r = mod.run({"hidden_suid_path": os.path.join(d, "tidak-ada")})
+        check("hidden_suid: file dihapus total -> PASS", r["passed"] is True)
+
+
+def test_disguised_listener_removed():
+    mod = load_check("disguised_listener_removed")
+    with tempfile.TemporaryDirectory() as d:
+        tcp = os.path.join(d, "tcp")
+        tcp6 = os.path.join(d, "tcp6")
+        _write(tcp, _proc_net_tcp("270F", listening=True))
+        _write(tcp6, _proc_net_tcp("270F", listening=False))
+        r = mod.run({"proc_tcp": tcp, "proc_tcp6": tcp6})
+        check("disguised_listener: vulnerable(listening) -> FAIL", r["passed"] is False)
+
+        _write(tcp, _proc_net_tcp("270F", listening=False))
+        r = mod.run({"proc_tcp": tcp, "proc_tcp6": tcp6})
+        check("disguised_listener: fixed(not listening) -> PASS", r["passed"] is True)
+
+
+def test_unauthorized_group_membership_removed():
+    mod = load_check("unauthorized_group_membership_removed")
+    with tempfile.TemporaryDirectory() as d:
+        p = os.path.join(d, "group")
+        _write(p, "disk:x:6:auditor
+")
+        r = mod.run({"group_path": p})
+        check("unauthorized_group: auditor masih di grup disk -> FAIL", r["passed"] is False)
+
+        _write(p, "disk:x:6:
+")
+        r = mod.run({"group_path": p})
+        check("unauthorized_group: sudah dicabut -> PASS", r["passed"] is True)
+
 if __name__ == "__main__":
     test_ftp_disabled()
     test_backdoor_listener_removed()
@@ -246,6 +460,21 @@ if __name__ == "__main__":
     test_rogue_crontab_removed()
     test_cron_writable_script_removed()
     test_duplicate_uid_removed()
+
+    test_sysctl_checks_v05()
+    test_password_warn_age_set()
+    test_login_retries_limited()
+    test_inactive_lock_policy_set()
+    test_cron_dir_perm_hardened()
+    test_sentinel_log_perm_hardened()
+    test_sudoers_secure_path_set()
+    test_sudoers_nopasswd_backdoor_removed()
+    test_suspicious_authorized_key_removed()
+    test_rogue_binary_removed()
+    test_rc_local_persistence_removed()
+    test_hidden_suid_backdoor_removed()
+    test_disguised_listener_removed()
+    test_unauthorized_group_membership_removed()
 
     print()
     if FAILED:

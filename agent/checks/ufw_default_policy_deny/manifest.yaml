@@ -1,0 +1,9 @@
+code: ufw_default_policy_deny
+title: "Terapkan Kebijakan Default Tolak pada Firewall"
+description: "Selain aktif, firewall UFW harus dikonfigurasi dengan kebijakan default MENOLAK (deny) semua koneksi masuk yang tidak diizinkan secara eksplisit."
+points: 10
+is_penalty: false
+must_stay_passing: false
+category: firewall
+difficulty_tags: [hard, fitcom]
+schema_version: "1.0"

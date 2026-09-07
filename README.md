@@ -44,13 +44,13 @@ reflected on a public leaderboard within seconds, no grader required.
 
 ## ✨ Key Features
 
-- 🎯 **Four difficulty tiers, 30 checks total** — Easy (6) · Medium (11) ·
-  Hard (15) · **FITCOM** (all 30, sized for a real ~2.5h event), picked per
-  session by the organizer. Checks run **No. 1 → 30 in genuine
-  easiest-to-hardest order**, not just a random or insertion-order list —
-  both the kiosk and the admin panel display that exact number next to
-  every question.
-- 💡 **Hints that guide & instruct (30% hint policy)** — 30% of checks carry a hint (20% conceptual guiding hints, 10% command/example hints) randomly distributed across Easy to Hard difficulty tiers, while 70% remain hintless to encourage independent analysis.
+- 🎯 **Four difficulty tiers, 50 checks total** — Easy (6) · Medium (30) ·
+  Hard (all 50, zero hints — a full dress-rehearsal tier) · **FITCOM** (all
+  50, sized for the real ~4h event), picked per session by the organizer.
+  Checks run **No. 1 → 50 in genuine easiest-to-hardest order**, not just a
+  random or insertion-order list — both the kiosk and the admin panel
+  display that exact number next to every question.
+- 💡 **Hints that guide & instruct (30% hint policy)** — 15 of the 50 checks carry a guiding `hint_basic` (never a direct command/answer), distributed from Easy to Expert difficulty bands, while the remaining 70% stay hintless to encourage independent analysis.
 - 🧠 **Black-Box State Verification** — The agent inspects Linux system end-states (`check.py`), NOT terminal command history or specific CLI tools. Participants have 100% freedom to use any command (`sed`, `chmod`, `nano`, `vim`, GUI tools, or custom scripts). Any valid method that achieves the security objective earns points automatically without debate or misperception.
 - ⚖️ **Fair & evidence-backed anti-cheat** — a Baseline & Evidence system snapshots each VM at registration/START/STOP, so fixing a check *before* START doesn't earn points (closes the "pre-fix" loophole). Pre-fix checks are visually marked with a **red checkmark (`✔`) + "Pre-fix" badge** across the Admin Panel, Leaderboard, and Participant Kiosk UI.
 - 🚫 **Disqualify with instant alerts & visual badges** — clicking DQ freezes a participant's status: the agent stops scoring, an instant popup alert modal + persistent banner appears on the participant's VM kiosk, and the public Leaderboard displays a prominent red badge (`🚨 DIDISKUALIFIKASI`) with strikethrough score.
@@ -137,7 +137,7 @@ reflected on a public leaderboard within seconds, no grader required.
 3. Import → start the VM.
 4. Boot → BlueForge kiosk launches automatically. Fill in name + session code from your organizer.
 
-> **Organizer only:** after import, run `sudo bash ~/BlueForge/image/build/provision.sh` once to plant all 30 intentional vulnerabilities before distributing the VM to participants.
+> **Organizer only:** after import, run `sudo bash ~/BlueForge/image/build/provision.sh` once to plant all 50 intentional vulnerabilities before distributing the VM to participants.
 
 ---
 
@@ -192,7 +192,7 @@ autostart on VM boot).
 | `web/app/admin/page.tsx` | Organizer console — sessions, participants, start/pause/stop, disqualify |
 | `db/` | Postgres schema + seed (difficulties, checks) + `leaderboard` view |
 | `db/migrations/` | Incremental SQL migrations for databases created before a schema change (e.g. adding the `fitcom` preset) |
-| `image/build/provision.sh` | Plants all 30 intentional vulnerabilities into a base Ubuntu VM (idempotent — safe to re-run) |
+| `image/build/provision.sh` | Plants all 50 intentional vulnerabilities into a base Ubuntu VM (idempotent — safe to re-run) |
 
 ## ⚙️ How it Works
 
@@ -214,13 +214,21 @@ START`) → sign and send. Full design in
 ## 🗺️ Roadmap
 
 - **v0.2** — 15 checks across 3 real difficulty tiers, kiosk companion app, admin auto-refresh, agent clock-skew fix.
-- **v0.4** *(current)* — 30 checks total (+15 new, including `root_home_perm`), a dedicated **FITCOM**
+- **v0.4** — 30 checks total (+15 new, including `root_home_perm`), a dedicated **FITCOM**
   preset (all 30, sized for a ~2.5h event) with checks in genuine
   easiest-to-hardest order, 30% hint policy (20% conceptual, 10% command) randomly distributed,
   instant DQ alert popups + leaderboard badges, red checkmark pre-fix indicators across all UIs,
   nonce anti-replay, admin login rate limiting, CSV export,
   and an agent that survives a participant's VM crashing or rebooting
   mid-round without losing their session.
+- **v0.5** *(current)* — **50 checks total** (+20 new: kernel/sysctl hardening,
+  sudoers `secure_path`, planted SSH keys, hidden SUID backdoors, disguised
+  listeners, privileged group membership). Tiers re-mapped: **Medium** now
+  runs the old 30-check FITCOM set (No. 1–30), **Hard** and **FITCOM** both
+  run the full No. 1–50 superset (identical content — Hard has zero hints
+  for dress-rehearsal practice, FITCOM keeps the ~30% guiding-hint policy
+  and a 4h duration for the real event). `image/build/provision.sh` plants
+  all 20 new vulnerabilities; verified in `tests/test_new_checks_sandbox.py`.
 - **Next up** — richer plugin API for community-contributed checks, an
   evidence viewer UI, Windows participant VM support (agent port), and a Go
   rewrite of the agent for a smaller footprint.
@@ -250,7 +258,7 @@ participant VM. Full step-by-step (Bahasa Indonesia) lives in
 ```bash
 cd ~/BlueForge
 git pull
-sudo bash image/build/provision.sh   # plants all 30 intentional vulnerabilities
+sudo bash image/build/provision.sh   # plants all 50 intentional vulnerabilities
 ```
 `provision.sh` clears `~/.bash_history` (root & the login user) as its very
 last step, so a cloned/exported VM doesn't leak the organizer's setup

@@ -4,6 +4,44 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog](https://keep
 versi mengikuti [SemVer](https://semver.org) (TDD §24).
 
 ## [Unreleased]
+### Added — v0.5 (50 soal, persiapan final lomba FITCOM Universitas Dinamika)
+- **+20 soal baru (total 50, dari 30), soal ke-31 s.d. ke-50**: hardening
+  kernel/sysctl lanjutan (`rp_filter_enabled`, `tcp_timestamps_disabled`,
+  `kernel_dmesg_restricted`, `kernel_kptr_restrict_set`,
+  `ptrace_scope_restricted`, `ip_forwarding_disabled`), kebijakan
+  akun/login (`password_warn_age_set`, `inactive_lock_policy_set`,
+  `login_retries_limited`, `ufw_default_policy_deny`), permission
+  (`cron_dir_perm_hardened`, `sentinel_log_perm_hardened`), dan soal
+  investigasi tingkat Expert (`sudoers_secure_path_set`,
+  `sudoers_nopasswd_backdoor_removed`, `suspicious_authorized_key_removed`,
+  `rogue_binary_removed`, `rc_local_persistence_removed`,
+  `hidden_suid_backdoor_removed`, `disguised_listener_removed`,
+  `unauthorized_group_membership_removed`). Masing-masing punya celah
+  tertanam sendiri di `image/build/provision.sh` (drop-in sysctl kedua,
+  user `svc-deploy` + sudoers.d NOPASSWD, kunci SSH tertanam di
+  `/root/.ssh/authorized_keys`, SUID backdoor tersembunyi di
+  `/usr/lib/.cache/.svc-helper`, listener palsu `dhc-metrics-agent` di
+  port 9999, user `auditor` anggota grup `disk`). Diverifikasi lewat
+  `tests/test_new_checks_sandbox.py`.
+- **Preset tingkat dirombak** (`db/seed/difficulties.sql`): **Easy** tetap 6
+  soal (tidak berubah). **Medium** sekarang menjalankan 30 soal — persis
+  subset yang dulu jadi preset "fitcom" di v0.4 (No.1–30), cuma pindah
+  nama tingkat. **Hard** dan **FITCOM** sekarang identik isinya: superset
+  penuh No.1–50; bedanya cuma `hint_policy` (Hard = `none`, dress-rehearsal
+  tanpa bantuan sama sekali; FITCOM = `full`, ~30% soal — 15 dari 50 —
+  tetap dapat guiding hint) dan durasi default (Hard latihan vs FITCOM 4
+  jam, dipakai lomba FITCOM Universitas Dinamika 17 September 2026).
+  Urutan No.31–50 melanjutkan pita kesulitan No.1–30 yang sudah ada
+  (No.31–40 "Hard-lanjutan", No.41–50 "Expert").
+- **`image/build/provision.sh`** diperluas menanam ke-20 celah baru sebagai
+  langkah terakhir (setelah 30 celah lama), idempotent seperti sebelumnya.
+- **Dropdown preset di admin console** (`web/app/admin/page.tsx`) sudah
+  menampilkan label baru: "Medium · 30 soal", "Hard · 50 soal (semua,
+  tanpa hint)", "FITCOM (Event) · 50 soal".
+- **Kunci jawaban panitia** (`KUNCI-JAWABAN-BlueForge.md`/`.txt`, di luar
+  repo git) diperluas dengan 20 entri baru (soal #31–50) + script
+  all-in-one diperbarui.
+
 ### Added — v0.4 (persiapan lomba FITCOM, Universitas Dinamika)
 - **+15 soal baru (total 30, dari 15)**: `ftp_disabled`, `ssh_x11_forwarding_disabled`,
   `ssh_max_auth_tries_limited`, `tmp_sticky_bit_set`, `password_min_days_set`,

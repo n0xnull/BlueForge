@@ -1,0 +1,9 @@
+code: kernel_kptr_restrict_set
+title: "Sembunyikan Alamat Pointer Kernel"
+description: "Kernel harus menyembunyikan alamat pointer internal (/proc/kallsyms dkk) dari pengguna tanpa hak istimewa untuk mempersulit eksploitasi kernel."
+points: 10
+is_penalty: false
+must_stay_passing: false
+category: kernel
+difficulty_tags: [hard, fitcom]
+schema_version: "1.0"

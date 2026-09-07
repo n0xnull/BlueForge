@@ -1,0 +1,9 @@
+code: sudoers_secure_path_set
+title: "Terapkan secure_path pada Konfigurasi Sudo"
+description: "Konfigurasi sudo (/etc/sudoers) harus menetapkan direktori PATH tetap (secure_path) untuk perintah yang dijalankan lewat sudo, agar tidak mewarisi PATH milik pengguna yang berpotensi dimanipulasi."
+points: 10
+is_penalty: false
+must_stay_passing: false
+category: privilege
+difficulty_tags: [hard, fitcom]
+schema_version: "1.0"

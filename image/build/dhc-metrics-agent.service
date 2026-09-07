@@ -1,0 +1,17 @@
+# abilithic DHC — listener backdoor berkedok agen monitoring resmi (celah
+# SENGAJA, soal disguised_listener_removed). Dipasang oleh
+# image/build/provision.sh ke /etc/systemd/system/. Lihat
+# dhc-metrics-agent.py untuk detail.
+[Unit]
+Description=abilithic DHC - simulated disguised backdoor listener (intentionally vulnerable, port 9999)
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /usr/local/sbin/dhc-metrics-agent.py
+Restart=always
+RestartSec=2
+User=root
+
+[Install]
+WantedBy=multi-user.target

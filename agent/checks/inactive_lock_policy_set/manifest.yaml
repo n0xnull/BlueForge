@@ -1,0 +1,9 @@
+code: inactive_lock_policy_set
+title: "Kunci Otomatis Akun Pasca-Kedaluwarsa"
+description: "Sistem harus mengunci otomatis akun beberapa hari setelah kata sandinya kedaluwarsa dan tidak diganti (parameter INACTIVE), bukan membiarkannya menganggur tanpa batas."
+points: 10
+is_penalty: false
+must_stay_passing: false
+category: policy
+difficulty_tags: [hard, fitcom]
+schema_version: "1.0"

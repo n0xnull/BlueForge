@@ -1,0 +1,9 @@
+code: sentinel_log_perm_hardened
+title: "Amankan Izin Akses Berkas Log Aplikasi"
+description: "Berkas log audit internal aplikasi (/opt/dhc/audit.log) tidak boleh memiliki izin tulis untuk semua pengguna (world-writable), karena bisa dipakai memalsukan jejak audit."
+points: 10
+is_penalty: false
+must_stay_passing: false
+category: permission
+difficulty_tags: [hard, fitcom]
+schema_version: "1.0"
