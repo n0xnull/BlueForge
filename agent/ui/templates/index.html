@@ -13,7 +13,10 @@
       background-image:radial-gradient(900px 500px at 100% -10%,rgba(91,140,255,.14),transparent),
         radial-gradient(700px 400px at -10% 0%,rgba(47,214,127,.09),transparent);}
     .wrap{max-width:760px;margin:0 auto;padding:36px 22px;min-height:100%}
-    .brand{display:flex;align-items:center;gap:12px;margin-bottom:26px}
+    .brand{margin-bottom:26px}
+    .brand-logos{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:10px}
+    .brand-logo-left{width:40px;height:40px;border-radius:10px;object-fit:cover;flex-shrink:0;
+      box-shadow:0 0 0 1px rgba(255,255,255,.08) inset}
     .logo{width:44px;height:44px;border-radius:11px;overflow:hidden;
       display:grid;place-items:center;box-shadow:0 0 0 1px rgba(255,255,255,.06) inset}
     .logo img{width:100%;height:100%;object-fit:cover;display:block}
@@ -73,11 +76,12 @@
 <body>
 <div class="wrap">
   <div class="brand">
-    <img src="/static/fitcom-logo.png" alt="FITCOM 4.0 — Universitas Dinamika" class="event-logo">
-    <div>
-      <div class="sub">Faculty of Informatics Technology Competition</div>
-      <div class="organizer">Universitas Dinamika</div>
+    <div class="brand-logos">
+      <img src="/static/blueforge-icon.png" alt="BlueForge" class="brand-logo-left">
+      <img src="/static/fitcom-logo.png" alt="FITCOM 4.0 — Universitas Dinamika" class="event-logo">
     </div>
+    <div class="sub">Faculty of Informatics Technology Competition</div>
+    <div class="organizer">Universitas Dinamika</div>
   </div>
 
   <!-- STATUS KONEKSI + REFRESH -->
@@ -95,7 +99,7 @@
     <label>Sekolah / Instansi</label>
     <input id="school" placeholder="Opsional">
     <label>Kode Sesi (dari panitia)</label>
-    <input id="code" placeholder="mis. BF-7Q2X" style="text-transform:uppercase">
+    <input id="code" placeholder="mis. DHC-7Q2X" style="text-transform:uppercase">
     <button id="btn-reg" onclick="doRegister()">Daftar</button>
     <div id="reg-msg" class="msg muted"></div>
   </div>

@@ -117,7 +117,7 @@ insert into checks (code, title, description, points, is_penalty, must_stay_pass
   ('sudoers_secure_path_set','Terapkan secure_path pada Konfigurasi Sudo','Konfigurasi sudo (/etc/sudoers) harus menetapkan direktori PATH tetap (secure_path) untuk perintah yang dijalankan lewat sudo, agar tidak mewarisi PATH milik pengguna yang berpotensi dimanipulasi.',10,false,false,'privilege',
     null,null,'["hard","fitcom"]'),
   ('sudoers_nopasswd_backdoor_removed','Hapus Backdoor Sudo Tanpa Kata Sandi','Berkas drop-in sudoers yang memberi hak akses root penuh tanpa kata sandi (NOPASSWD) kepada akun tidak sah harus ditemukan dan dihapus.',10,false,false,'privilege',
-    'Periksa isi direktori /etc/sudoers.d/ -- cari berkas yang memberi akses NOPASSWD: ALL ke akun yang tidak seharusnya punya hak itu.',null,'["hard","fitcom"]'),
+    'Periksa isi direktori /etc/sudoers.d/ -- cari berkas yang memberi akses ''NOPASSWD: ALL'' ke akun yang tidak seharusnya punya hak itu.',null,'["hard","fitcom"]'),
   ('suspicious_authorized_key_removed','Hapus Kunci SSH Tidak Sah milik Root','Kunci publik SSH yang tidak dikenal telah disisipkan ke daftar authorized_keys milik root, memungkinkan login sebagai root tanpa kata sandi. Kunci tersebut harus ditemukan dan dihapus.',10,false,false,'persistence',
     'Periksa isi berkas /root/.ssh/authorized_keys -- cari baris kunci publik yang tidak pernah kamu/panitia tambahkan sendiri.',null,'["hard","fitcom"]'),
   ('rogue_binary_removed','Hapus Berkas Eksekusi Tidak Dikenal di PATH Sistem','Sebuah berkas eksekusi yang tidak sah (menyamar sebagai agen monitoring) ditemukan di direktori PATH sistem umum. Berkas ini bukan bagian dari paket resmi mana pun dan harus dihapus.',10,false,false,'persistence',
@@ -129,7 +129,7 @@ insert into checks (code, title, description, points, is_penalty, must_stay_pass
   ('disguised_listener_removed','Hapus Listener Backdoor Berkedok Agen Monitoring','Sebuah proses berkedok agen monitoring resmi ternyata membuka koneksi jaringan di port tidak standar. Layanan ini harus dihentikan dan dicegah berjalan lagi.',10,false,false,'persistence',
     null,null,'["hard","fitcom"]'),
   ('unauthorized_group_membership_removed','Cabut Keanggotaan Grup Berhak Akses Istimewa yang Tidak Sah','Sebuah akun layanan menjadi anggota grup disk tanpa keperluan yang sah -- keanggotaan grup ini setara akses baca mentah ke seluruh perangkat blok (setara akses root untuk membaca berkas apa pun). Keanggotaan ini harus dicabut.',10,false,false,'privilege',
-    'Cek anggota grup disk di /etc/group -- grup ini setara akses baca-mentah ke semua perangkat penyimpanan, bukan grup yang wajar dipakai akun layanan biasa.',null,'["hard","fitcom"]')
+    'Cek anggota grup ''disk'' di /etc/group -- grup ini setara akses baca-mentah ke semua perangkat penyimpanan, bukan grup yang wajar dipakai akun layanan biasa.',null,'["hard","fitcom"]')
 on conflict (code) do update set
   title=excluded.title, description=excluded.description, points=excluded.points,
   is_penalty=excluded.is_penalty, must_stay_passing=excluded.must_stay_passing,

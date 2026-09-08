@@ -35,8 +35,8 @@ class LoadedCheck:
         Sejak v0.4, field `hint_advanced` (command siap pakai) sengaja tidak
         lagi dipakai sama sekali (lihat docs/REVIEW-AND-CONCEPT-v2.md /
         CHANGELOG) -- panitia FITCOM minta hint hanya mengarahkan, bukan
-        memberi jawaban langsung. Hanya sebagian kecil soal (~25%, lihat
-        db/seed/difficulties.sql) yang punya `hint_basic` sama sekali;
+        memberi jawaban langsung. Hanya sebagian kecil soal (~30%, 15 dari 50,
+        lihat db/seed/difficulties.sql) yang punya `hint_basic` sama sekali;
         sisanya otomatis None di sini (tidak ada hint ditampilkan).
         """
         if policy == "none":
