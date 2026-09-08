@@ -8,7 +8,10 @@ portal_url: "https://blueforge.vercel.app"
 image_version: "2025.01"
 
 # Interval polling ke server (detik). Dinaikkan otomatis saat WAITING / kena rate limit.
-poll_interval_sec: 15
+# (v0.5: diturunkan dari 15 -> 5 -- leaderboard sebelumnya terasa lambat sinkron
+# karena agen cuma kirim skor baru tiap 15 detik; 5 detik masih ringan untuk
+# skala kompetisi ini dan bikin leaderboard terasa lebih real-time.)
+poll_interval_sec: 5
 
 # Port mini web lokal untuk registrasi & status peserta.
 # Default 9090 — sengaja bukan 8080 agar tidak bentrok dengan proxy Burp Suite/OWASP ZAP.

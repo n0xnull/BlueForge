@@ -32,17 +32,37 @@ export default function Leaderboard() {
   const [detailCache, setDetailCache] = useState<Record<string, Detail>>({});
   const [detailLoading, setDetailLoading] = useState<string | null>(null);
 
-  async function toggleDetail(pid: string) {
-    if (openId === pid) { setOpenId(null); return; }
-    setOpenId(pid);
-    if (detailCache[pid]) return; // sudah pernah di-fetch, pakai cache
-    setDetailLoading(pid);
+  // Ambil rincian per-check dari server. Dipanggil saat baris dibuka DAN
+  // berkala selama baris itu tetap terbuka (lihat useEffect di bawah) --
+  // sebelumnya fungsi ini SKIP fetch kalau sudah pernah di-cache sekali,
+  // jadi rincian di bawah nama peserta beku selamanya sejak pertama dibuka
+  // walau skor total di atasnya terus jalan (bug: checklist tidak update).
+  async function fetchDetail(pid: string) {
     try {
       const r = await fetch(`/api/v1/leaderboard/detail?participant=${pid}`, { cache: "no-store" });
       const j = await r.json();
       setDetailCache((d) => ({ ...d, [pid]: j }));
-    } catch { /* diam */ } finally { setDetailLoading((cur) => (cur === pid ? null : cur)); }
+    } catch { /* diam -- baris tetap nampilkan data lama sampai fetch berikutnya sukses */ }
   }
+
+  async function toggleDetail(pid: string) {
+    if (openId === pid) { setOpenId(null); return; }
+    setOpenId(pid);
+    // tampilkan cache lama dulu (kalau ada) supaya tidak kedip kosong, lalu
+    // SELALU tarik ulang yang terbaru -- jangan skip walau sudah pernah di-cache.
+    if (!detailCache[pid]) setDetailLoading(pid);
+    await fetchDetail(pid);
+    setDetailLoading((cur) => (cur === pid ? null : cur));
+  }
+
+  // Selama sebuah baris terbuka, tarik ulang rincian check-nya tiap 4 detik
+  // (interval sama dengan leaderboard utama) supaya checklist di bawah nama
+  // peserta ikut hidup, bukan cuma snapshot sesaat waktu diklik.
+  useEffect(() => {
+    if (!openId) return;
+    const t = setInterval(() => fetchDetail(openId), 4000);
+    return () => clearInterval(t);
+  }, [openId]);
 
   async function load() {
     try {

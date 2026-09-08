@@ -332,7 +332,7 @@ def main():
     ui_thread.start()
     log.info("local_ui_started", port=cfg.get("local_ui_port", 9090))
 
-    poll_interval = cfg.get("poll_interval_sec", 15)
+    poll_interval = cfg.get("poll_interval_sec", 5)
 
     # ---------- LOOP UTAMA ----------
     # Setiap iterasi dibungkus try/except: check.py individual SUDAH aman

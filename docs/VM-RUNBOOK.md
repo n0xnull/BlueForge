@@ -122,7 +122,7 @@ Isi yang perlu dicek/diubah:
 ```yaml
 portal_url: "https://blueforge.vercel.app"   # ← URL Vercel production kamu
 image_version: "2025.01"
-poll_interval_sec: 15
+poll_interval_sec: 5
 local_ui_port: 9090
 state_dir: "/var/lib/blueforge-agent"
 log_level: "INFO"
