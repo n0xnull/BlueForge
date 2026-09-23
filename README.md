@@ -27,6 +27,10 @@ Free and open source, self-hosted on Vercel + Supabase.
 
 ---
 
+> [!IMPORTANT]
+> **Educational & Defensive Security Research Disclaimer**  
+> This project is developed strictly for educational purposes, defensive security research, and authorized security auditing. The developer (@n0xnull) does not condone or support unauthorized testing or malicious use. Users are solely responsible for complying with all applicable local, national, and international laws. See [`DISCLAIMER.md`](DISCLAIMER.md) for full terms.
+
 ## 🧩 The Problem
 
 Most "cybersecurity competition" tooling is either offense-only (CTF flags,
