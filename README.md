@@ -31,6 +31,23 @@ Free and open source, self-hosted on Vercel + Supabase.
 > **Educational & Defensive Security Research Disclaimer**  
 > This project is developed strictly for educational purposes, defensive security research, and authorized security auditing. The developer (@n0xnull) does not condone or support unauthorized testing or malicious use. Users are solely responsible for complying with all applicable local, national, and international laws. See [`DISCLAIMER.md`](DISCLAIMER.md) for full terms.
 
+
+<details>
+<summary>🇮🇩 Baca dalam Bahasa Indonesia</summary>
+
+### BlueForge — Platform Kompetisi Hardening Defensif
+
+**BlueForge** adalah platform kompetisi keamanan defensif open-source yang dibangun di atas Vercel + Supabase. Peserta menerima VM Ubuntu yang sengaja dilemahkan dan berlomba *memperbaikinya* — setiap fix terdeteksi otomatis dan tercermin di papan skor live dalam hitungan detik.
+
+**Sistem check:** 50 check keamanan dalam 4 tingkat kesulitan (Easy → FITCOM). Check diverifikasi berdasarkan *end-state* sistem (bukan riwayat perintah), sehingga peserta bebas menggunakan tools apapun.
+
+**Fitur khusus:** Sistem hint (15 dari 50 check), anti-cheat berbasis snapshot, disqualifikasi instan dengan badge visual, dan live leaderboard.
+
+⚠️ VM yang di-provision hanya boleh berjalan di jaringan lomba yang terisolasi (host-only/air-gapped). Lihat [DISCLAIMER.md](DISCLAIMER.md).
+
+</details>
+
+
 ## 🧩 The Problem
 
 Most "cybersecurity competition" tooling is either offense-only (CTF flags,
