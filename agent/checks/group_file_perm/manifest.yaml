@@ -1,0 +1,12 @@
+code: group_file_perm
+title: Amankan Izin Berkas /etc/group
+description: Berkas /etc/group tidak boleh dapat ditulis oleh grup maupun pengguna lain.
+points: 10
+is_penalty: false
+must_stay_passing: false
+category: permission
+difficulty_tags:
+- medium
+- hard
+- fitcom
+schema_version: '1.0'

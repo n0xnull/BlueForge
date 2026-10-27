@@ -63,6 +63,15 @@ class StateManager:
             return True
         return False
 
+    def mark_start_captured(self):
+        """Baseline START sudah ada (dipulihkan dari berkas sesi setelah reboot/restart agent):
+        jangan ambil snapshot 'start' kedua -- itu akan memakai kondisi SETELAH reboot sebagai
+        baseline (soal yang sudah dikerjakan dianggap pre-fix -> poin hilang + 'Anomali start')."""
+        self._start_captured = True
+
+    def reset_start_capture(self):
+        self._start_captured = False
+
     def should_capture_stop(self) -> bool:
         if self.state == AgentState.ENDED and not self._stop_captured:
             self._stop_captured = True

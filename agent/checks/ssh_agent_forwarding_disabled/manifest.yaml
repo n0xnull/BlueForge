@@ -1,0 +1,11 @@
+code: ssh_agent_forwarding_disabled
+title: Nonaktifkan Agent Forwarding SSH
+description: Daemon SSH tidak boleh mengizinkan penerusan agen autentikasi (agent forwarding).
+points: 10
+is_penalty: false
+must_stay_passing: false
+category: ssh
+difficulty_tags:
+- hard
+- fitcom
+schema_version: '1.0'

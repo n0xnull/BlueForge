@@ -110,6 +110,16 @@ for key in net.ipv4.conf.all.rp_filter net.ipv4.conf.default.rp_filter \
 done
 rm -f /etc/sysctl.d/99-blueforge-hardening2.conf
 
+# v0.6: SEMUA soal berbasis sysctl dihapus. Master lama mungkin masih menyimpan nilai
+# rentan di runtime -> kembalikan ke default Ubuntu (aman dijalankan berulang).
+rm -f /etc/sysctl.d/98-blueforge-ipforward.conf /etc/sysctl.d/99-blueforge-ipforward.conf
+sysctl --system >/dev/null 2>&1 || true
+for kv in net.ipv4.tcp_syncookies=1 kernel.randomize_va_space=2 net.ipv4.conf.all.accept_source_route=0 \
+          fs.suid_dumpable=0 net.ipv4.conf.all.log_martians=0 net.ipv4.tcp_timestamps=1 \
+          kernel.dmesg_restrict=1 kernel.kptr_restrict=1 kernel.yama.ptrace_scope=1 net.ipv4.ip_forward=0; do
+  sysctl -w "$kv" >/dev/null 2>&1 || true
+done
+
 # v0.5 — berkas/mekanisme celah baru lain: hapus dulu, FASE 2 menanam ulang
 # dari kondisi bersih (deterministik, tidak peduli sisa fix peserta).
 rm -f /etc/sudoers.d/99-dhc-nopasswd
@@ -212,16 +222,7 @@ id dhcspy2 >/dev/null 2>&1 || useradd -o -u 1500 -M -s /usr/sbin/nologin dhcspy2
 chmod 777 /root
 rm -f /etc/sysctl.d/99-blueforge-ipforward.conf /etc/sysctl.d/98-blueforge-ipforward.conf 2>/dev/null || true
 
-# 21-25 (v0.4) — 5 parameter sysctl tambahan, drop-in terpisah
-# PERSISTEN lintas reboot.
-cat > /etc/sysctl.d/99-blueforge-hardening.conf <<'EOF'
-net.ipv4.tcp_syncookies=0
-kernel.randomize_va_space=0
-net.ipv4.conf.all.log_martians=0
-net.ipv4.conf.all.accept_source_route=1
-fs.suid_dumpable=2
-EOF
-sysctl --system >/dev/null 2>&1 || sysctl -p /etc/sysctl.d/99-blueforge-hardening.conf >/dev/null 2>&1 || true
+# (v0.6) 5 soal sysctl v0.4 DIHAPUS -- nilai `sysctl -w` hilang saat reboot sehingga poin tidak stabil.
 
 # 10 password_max_days -> set 99999
 if grep -q '^PASS_MAX_DAYS' /etc/login.defs; then
@@ -296,25 +297,7 @@ EOF
 # "hard" & "fitcom" (bukan "medium" / "easy") -- lihat db/seed/difficulties.sql.
 # =======================================================================
 
-# rp_filter_enabled, tcp_timestamps_disabled, kernel_dmesg_restricted,
-# kernel_kptr_restrict_set, ptrace_scope_restricted -> drop-in sysctl kedua,
-# pola identik dengan drop-in hardening v0.4 di atas.
-cat > /etc/sysctl.d/99-blueforge-hardening2.conf <<'EOF'
-net.ipv4.conf.all.rp_filter=0
-net.ipv4.conf.default.rp_filter=0
-net.ipv4.tcp_timestamps=1
-kernel.dmesg_restrict=0
-kernel.kptr_restrict=0
-kernel.yama.ptrace_scope=0
-EOF
-sysctl --system >/dev/null 2>&1 || sysctl -p /etc/sysctl.d/99-blueforge-hardening2.conf >/dev/null 2>&1 || true
-
-# ip_forwarding_disabled -> net.ipv4.ip_forward=1, drop-in TERPISAH (dipakai
-# ulang mekanisme RESET lama yang sudah ada khusus utk key ini di FASE 1).
-cat > /etc/sysctl.d/99-blueforge-ipforward.conf <<'EOF'
-net.ipv4.ip_forward=1
-EOF
-sysctl --system >/dev/null 2>&1 || sysctl -p /etc/sysctl.d/99-blueforge-ipforward.conf >/dev/null 2>&1 || true
+# (v0.6) 5 soal sysctl v0.5 + ip_forwarding_disabled DIHAPUS (alasan sama).
 
 # password_warn_age_set -> PASS_WARN_AGE 0
 if grep -q '^PASS_WARN_AGE' /etc/login.defs; then
@@ -402,6 +385,32 @@ systemctl enable --now dhc-metrics-agent
 # unauthorized_group_membership_removed -> user 'auditor' anggota grup 'disk'
 id auditor >/dev/null 2>&1 || useradd -r -M -s /usr/sbin/nologin auditor 2>/dev/null || true
 usermod -aG disk auditor 2>/dev/null || true
+
+# =======================================================================
+# v0.6 -- 11 soal pengganti soal-soal sysctl (semua berbasis BERKAS = permanen
+# lintas reboot). Diletakkan di AKHIR agar tidak tertimpa useradd/usermod/sed di atas.
+# =======================================================================
+printf 'Ubuntu\n' > /etc/issue.net                                  # login_banner_set
+rm -f /etc/profile.d/99-tmout.sh                                    # shell_timeout_set
+sed -i '/^[[:space:]]*\(readonly[[:space:]]\+\|export[[:space:]]\+\)\?TMOUT=/d' /etc/profile /etc/bash.bashrc 2>/dev/null || true
+rm -f /etc/modprobe.d/dccp.conf                                     # dccp_module_disabled
+if grep -q '^ENCRYPT_METHOD' /etc/login.defs; then                  # password_hash_strong
+  sed -i 's/^ENCRYPT_METHOD.*/ENCRYPT_METHOD MD5/' /etc/login.defs
+else
+  echo 'ENCRYPT_METHOD MD5' >> /etc/login.defs
+fi
+if [[ -f /etc/ssh/sshd_config ]]; then                              # 3 soal SSH + sshd_config_perm
+  for kv in "AllowTcpForwarding yes" "LoginGraceTime 600" "AllowAgentForwarding yes"; do
+    key="${kv%% *}"
+    sed -i "s/^#\?${key}.*/${kv}/" /etc/ssh/sshd_config
+    grep -q "^${key}" /etc/ssh/sshd_config || echo "${kv}" >> /etc/ssh/sshd_config
+  done
+fi
+[[ -f /etc/shadow- ]] || cp -p /etc/shadow /etc/shadow- 2>/dev/null || true
+chmod 666 /etc/group                                                # group_file_perm
+chmod 644 /etc/gshadow                                              # gshadow_perm
+chmod 666 /etc/ssh/sshd_config 2>/dev/null || true                  # sshd_config_perm
+chmod 644 /etc/shadow- 2>/dev/null || true                          # shadow_backup_perm
 
 # ---------------------------------------------------------------------
 # VERIFIKASI PLANT: jalankan semua check agen dan pastikan tiap celah benar-

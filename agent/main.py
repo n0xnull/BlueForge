@@ -127,7 +127,12 @@ class Runtime:
             self.registered = True
             self.api.set_credentials(pid, secret)
             self.state_mgr.mark_registered()
-            self.log.info("session_resumed", participant_id=pid)
+            saved_start = data.get("start_state")
+            if isinstance(saved_start, dict) and saved_start:
+                self.start_state = {k: bool(v) for k, v in saved_start.items()}
+                self.state_mgr.mark_start_captured()
+            self.log.info("session_resumed", participant_id=pid,
+                          start_baseline_restored=bool(self.start_state))
         except Exception as e:
             # file rusak/format lama -- jangan sampai agen gagal start
             # cuma gara-gara ini, cukup log & mulai dari form registrasi.
@@ -143,12 +148,19 @@ class Runtime:
                     "competition_id": self.competition_id,
                     "name": self.name,
                     "school": self.school,
+                    # baseline START: WAJIB ikut tersimpan. Tanpa ini, setelah VM reboot / agent
+                    # restart baseline diambil ulang dari kondisi SAAT ITU, sehingga soal yang
+                    # sudah dikerjakan dianggap "lulus sebelum START" (poin jadi 0 + badge
+                    # "Anomali start" palsu di admin).
+                    "start_state": self.start_state,
                 }, f)
             os.replace(tmp, SESSION_FILE)  # atomic, tak pernah tinggalkan file setengah tertulis
         except Exception as e:
             self.log.error("session_save_failed", error=str(e))
 
     def _clear_session(self):
+        self.start_state = {}
+        self.state_mgr.reset_start_capture()
         try:
             if os.path.isfile(SESSION_FILE):
                 os.remove(SESSION_FILE)
@@ -167,6 +179,8 @@ class Runtime:
             self.competition_id = res.get("competition_id")
             self.name, self.school = name, school
             self.registered = True
+            self.start_state = {}                 # sesi baru -> baseline START baru
+            self.state_mgr.reset_start_capture()
             self.api.set_credentials(res["participant_id"], res["agent_secret"])
             self.state_mgr.mark_registered()
         self._save_session()
@@ -312,6 +326,7 @@ class Runtime:
         if phase == "start":
             with self.lock:
                 self.start_state = state
+            self._save_session()   # baseline START harus selamat dari reboot/restart agent
         self.log.info("snapshot_sent", phase=phase)
 
 

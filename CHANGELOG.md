@@ -3,6 +3,13 @@
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog](https://keepachangelog.com),
 versi mengikuti [SemVer](https://semver.org) (TDD §24).
 
+## [Unreleased] -- v0.6: soal sysctl diganti soal berbasis berkas
+- 11 soal sysctl (syn_cookies, log_martians, source_routing, aslr, core_dump, rp_filter, tcp_timestamps, dmesg, kptr, ptrace, ip_forward)
+  diganti: login_banner_set, shell_timeout_set, group_file_perm, gshadow_perm, sshd_config_perm, ssh_tcp_forwarding_disabled,
+  ssh_login_grace_time_set, ssh_agent_forwarding_disabled, dccp_module_disabled, password_hash_strong, shadow_backup_perm.
+  Alasan: perbaikan `sysctl -w` hilang saat reboot -> poin peserta tidak stabil.
+- Fix agent: baseline START disimpan ke session_state.json (tahan reboot, tanpa 'Anomali start' palsu).
+
 ## [Unreleased] -- penggantian 3 soal berisiko 'terjawab sendiri'
 - Ganti `icmp_redirects_disabled` -> `log_martians_enabled`, `rogue_crontab_removed` -> `cron_allow_restricted`,
   `suspicious_authorized_key_removed` -> `ssh_client_alive_set` (default semuanya GAGAL; tak ada kopling kernel/ketergantungan plant).

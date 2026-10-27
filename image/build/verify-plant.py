@@ -60,12 +60,37 @@ def main():
         if res.get("passed"):
             already_pass.append((code, res.get("evidence")))
 
+    # --- sinkron agent: agent membaca check dari /opt/blueforge-agent/checks ---
+    sync_problems = []
+    opt = "/opt/blueforge-agent/checks"
+    repo_codes = {n for n in os.listdir(args.checks_dir)
+                  if os.path.isfile(os.path.join(args.checks_dir, n, "manifest.yaml"))}
+    if os.path.abspath(args.checks_dir) != os.path.abspath(opt) and os.path.isdir("/opt/blueforge-agent"):
+        if not os.path.isdir(opt):
+            sync_problems.append("FOLDER %s TIDAK ADA -> agent tidak punya check sama sekali (judul=kode, hint kosong, tidak ada centang). "
+                                 "Perbaiki: sudo cp -r <repo>/agent/checks %s && sudo systemctl restart blueforge-agent" % (opt, opt))
+        else:
+            opt_codes = {n for n in os.listdir(opt) if os.path.isfile(os.path.join(opt, n, "manifest.yaml"))}
+            if opt_codes != repo_codes:
+                sync_problems.append("ISI %s BEDA dari repo. Kurang: %s | Lebih: %s. Salin ulang lalu restart blueforge-agent." % (
+                    opt, sorted(repo_codes - opt_codes), sorted(opt_codes - repo_codes)))
+    try:
+        import subprocess
+        ps = subprocess.run(["ps", "-eo", "user,cmd"], capture_output=True, text=True, timeout=10).stdout
+        agent_lines = [l for l in ps.splitlines() if "blueforge-agent/main.py" in l or l.rstrip().endswith("agent/main.py")]
+        if agent_lines and not any(l.split()[0] == "root" for l in agent_lines):
+            sync_problems.append("Agent TIDAK berjalan sebagai root (%s) -> banyak check tidak bisa membaca berkas sistem." % agent_lines[0].split()[0])
+    except Exception:
+        pass
+
     print("   Dicek: %d soal biasa. Sudah PASS (SEHARUSNYA GAGAL): %d" % (total, len(already_pass)))
+    for sp in sync_problems:
+        print("   [SINKRON AGENT] " + sp)
     for code, ev in already_pass:
         print("   [SUDAH PASS] %-38s %s" % (code, ev))
     for code, e in errors:
         print("   [ERROR]      %-38s %s" % (code, e))
-    if not already_pass and not errors:
+    if not already_pass and not errors and not sync_problems:
         print("   OK -- semua celah tertanam (semua soal berstatus gagal). Aman export.")
         return 0
     return 1

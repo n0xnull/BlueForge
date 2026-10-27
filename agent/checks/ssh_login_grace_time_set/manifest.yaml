@@ -1,0 +1,11 @@
+code: ssh_login_grace_time_set
+title: Persingkat Batas Waktu Login SSH
+description: Waktu tunggu penyelesaian login SSH (LoginGraceTime) harus singkat untuk mempersempit celah serangan koneksi menggantung (maksimal 60 detik).
+points: 10
+is_penalty: false
+must_stay_passing: false
+category: ssh
+difficulty_tags:
+- hard
+- fitcom
+schema_version: '1.0'

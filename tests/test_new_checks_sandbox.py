@@ -147,27 +147,6 @@ def test_password_min_days_set():
         check("password_min_days: fixed(1) -> PASS", r["passed"] is True)
 
 
-def _sysctl_case(code, ctx_key, bad_val, good_val):
-    mod = load_check(code)
-    with tempfile.TemporaryDirectory() as d:
-        p = os.path.join(d, "val")
-        _write(p, bad_val + "\n")
-        r = mod.run({ctx_key: p})
-        check(f"{code}: vulnerable({bad_val}) -> FAIL", r["passed"] is False)
-
-        _write(p, good_val + "\n")
-        r = mod.run({ctx_key: p})
-        check(f"{code}: fixed({good_val}) -> PASS", r["passed"] is True)
-
-
-def test_sysctl_checks():
-    _sysctl_case("syn_cookies_enabled", "syncookies_path", "0", "1")
-    _sysctl_case("aslr_enabled", "aslr_path", "0", "2")
-    _sysctl_case("log_martians_enabled", "log_martians_path", "0", "1")
-    _sysctl_case("source_routing_disabled", "source_route_path", "1", "0")
-    _sysctl_case("core_dump_restricted", "suid_dumpable_path", "2", "0")
-
-
 def test_unsafe_path_removed():
     mod = load_check("unsafe_path_removed")
     with tempfile.TemporaryDirectory() as d:
@@ -238,15 +217,6 @@ def test_duplicate_uid_removed():
 # v0.5 -- 20 check baru (soal ke-31 s.d. ke-50). Sama gaya sandbox test di
 # atas: fixture sintetis lewat ctx override, bukan akses VM sungguhan.
 # =========================================================================
-
-def test_sysctl_checks_v05():
-    _sysctl_case("rp_filter_enabled", "rp_filter_path", "0", "1")
-    _sysctl_case("tcp_timestamps_disabled", "tcp_timestamps_path", "1", "0")
-    _sysctl_case("kernel_dmesg_restricted", "dmesg_restrict_path", "0", "1")
-    _sysctl_case("kernel_kptr_restrict_set", "kptr_restrict_path", "0", "2")
-    _sysctl_case("ptrace_scope_restricted", "ptrace_scope_path", "0", "1")
-    _sysctl_case("ip_forwarding_disabled", "ip_forward_path", "1", "0")
-
 
 def test_password_warn_age_set():
     mod = load_check("password_warn_age_set")
@@ -428,6 +398,86 @@ def test_unauthorized_group_membership_removed():
         r = mod.run({"group_path": p})
         check("unauthorized_group: sudah dicabut -> PASS", r["passed"] is True)
 
+def test_perm_checks_v06():
+    import stat as _st
+    for code, key, bad, good, missing_ok in (
+        ("group_file_perm", "group_path", 0o666, 0o644, False),
+        ("gshadow_perm", "gshadow_path", 0o644, 0o640, False),
+        ("sshd_config_perm", "sshd_config", 0o666, 0o644, False),
+        ("shadow_backup_perm", "shadow_backup_path", 0o644, 0o640, True),
+    ):
+        mod = load_check(code)
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "f")
+            _write(p, "x\n")
+            os.chmod(p, bad)
+            check(f"{code}: rentan({oct(bad)}) -> FAIL", mod.run({key: p})["passed"] is False)
+            os.chmod(p, good)
+            check(f"{code}: aman({oct(good)}) -> PASS", mod.run({key: p})["passed"] is True)
+            check(f"{code}: berkas tidak ada -> {'PASS' if missing_ok else 'FAIL'}",
+                  mod.run({key: os.path.join(d, 'tidak-ada')})["passed"] is missing_ok)
+
+
+def test_ssh_v06():
+    for code, key in (("ssh_tcp_forwarding_disabled", "AllowTcpForwarding"),
+                      ("ssh_agent_forwarding_disabled", "AllowAgentForwarding")):
+        mod = load_check(code)
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "sshd_config")
+            for content, exp, label in (("#%s yes\n" % key, False, "komentar/default"),
+                                        ("%s yes\n" % key, False, "yes"),
+                                        ("%s no\n" % key, True, "no")):
+                _write(p, content)
+                check(f"{code}: {label} -> {'PASS' if exp else 'FAIL'}", mod.run({"sshd_config": p})["passed"] is exp)
+    mod = load_check("ssh_login_grace_time_set")
+    with tempfile.TemporaryDirectory() as d:
+        p = os.path.join(d, "sshd_config")
+        for content, exp in (("#LoginGraceTime 2m\n", False), ("LoginGraceTime 600\n", False), ("LoginGraceTime 0\n", False),
+                             ("LoginGraceTime 2m\n", False), ("LoginGraceTime 30\n", True), ("LoginGraceTime 1m\n", True)):
+            _write(p, content)
+            check(f"ssh_login_grace_time_set: {content.strip()} -> {'PASS' if exp else 'FAIL'}", mod.run({"sshd_config": p})["passed"] is exp)
+
+
+def test_policy_v06():
+    mod = load_check("login_banner_set")
+    with tempfile.TemporaryDirectory() as d:
+        p = os.path.join(d, "issue.net")
+        check("login_banner: tidak ada -> FAIL", mod.run({"issue_net_path": p})["passed"] is False)
+        _write(p, "Ubuntu\n")
+        check("login_banner: default -> FAIL", mod.run({"issue_net_path": p})["passed"] is False)
+        _write(p, "Authorized access only\n")
+        check("login_banner: peringatan -> PASS", mod.run({"issue_net_path": p})["passed"] is True)
+
+    mod = load_check("shell_timeout_set")
+    with tempfile.TemporaryDirectory() as d:
+        prof = os.path.join(d, "profile"); pd = os.path.join(d, "profile.d"); os.makedirs(pd)
+        ctx = {"profile_files": [prof], "profile_glob": os.path.join(pd, "*.sh")}
+        _write(prof, "# TMOUT=600\n")
+        check("shell_timeout: hanya komentar -> FAIL", mod.run(ctx)["passed"] is False)
+        _write(os.path.join(pd, "a.sh"), "TMOUT=99999; export TMOUT\n")
+        check("shell_timeout: terlalu besar -> FAIL", mod.run(ctx)["passed"] is False)
+        _write(os.path.join(pd, "a.sh"), "TMOUT=600; readonly TMOUT; export TMOUT\n")
+        check("shell_timeout: 600 -> PASS", mod.run(ctx)["passed"] is True)
+
+    mod = load_check("dccp_module_disabled")
+    with tempfile.TemporaryDirectory() as d:
+        check("dccp: tidak ada konfigurasi -> FAIL", mod.run({"modprobe_dir": d})["passed"] is False)
+        _write(os.path.join(d, "x.conf"), "# install dccp /bin/false\n")
+        check("dccp: dikomentari -> FAIL", mod.run({"modprobe_dir": d})["passed"] is False)
+        _write(os.path.join(d, "dccp.conf"), "install dccp /bin/false\n")
+        check("dccp: install /bin/false -> PASS", mod.run({"modprobe_dir": d})["passed"] is True)
+        _write(os.path.join(d, "dccp.conf"), "blacklist dccp\n")
+        check("dccp: blacklist -> PASS", mod.run({"modprobe_dir": d})["passed"] is True)
+
+    mod = load_check("password_hash_strong")
+    with tempfile.TemporaryDirectory() as d:
+        p = os.path.join(d, "login.defs")
+        for content, exp in (("ENCRYPT_METHOD MD5\n", False), ("#ENCRYPT_METHOD SHA512\n", False), ("", False),
+                             ("ENCRYPT_METHOD SHA512\n", True), ("ENCRYPT_METHOD YESCRYPT\n", True)):
+            _write(p, content)
+            check(f"password_hash: {content.strip() or 'kosong'} -> {'PASS' if exp else 'FAIL'}", mod.run({"login_defs": p})["passed"] is exp)
+
+
 if __name__ == "__main__":
     test_ftp_disabled()
     test_backdoor_listener_removed()
@@ -435,13 +485,14 @@ if __name__ == "__main__":
     test_ssh_max_auth_tries_limited()
     test_default_umask_set()
     test_password_min_days_set()
-    test_sysctl_checks()
     test_unsafe_path_removed()
+    test_perm_checks_v06()
+    test_ssh_v06()
+    test_policy_v06()
     test_cron_allow_restricted()
     test_cron_writable_script_removed()
     test_duplicate_uid_removed()
 
-    test_sysctl_checks_v05()
     test_password_warn_age_set()
     test_login_retries_limited()
     test_inactive_lock_policy_set()

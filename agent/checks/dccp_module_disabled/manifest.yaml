@@ -1,0 +1,12 @@
+code: dccp_module_disabled
+title: Nonaktifkan Modul Kernel DCCP
+description: Protokol jaringan yang jarang dipakai dan rawan (DCCP) harus dicegah agar tidak dimuat oleh kernel.
+points: 10
+is_penalty: false
+must_stay_passing: false
+category: kernel
+hint_basic: Modul kernel bisa dicegah dimuat lewat konfigurasi di /etc/modprobe.d/.
+difficulty_tags:
+- hard
+- fitcom
+schema_version: '1.0'
