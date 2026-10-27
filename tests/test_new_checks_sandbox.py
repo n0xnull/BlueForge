@@ -163,7 +163,7 @@ def _sysctl_case(code, ctx_key, bad_val, good_val):
 def test_sysctl_checks():
     _sysctl_case("syn_cookies_enabled", "syncookies_path", "0", "1")
     _sysctl_case("aslr_enabled", "aslr_path", "0", "2")
-    _sysctl_case("icmp_redirects_disabled", "redirects_path", "1", "0")
+    _sysctl_case("log_martians_enabled", "log_martians_path", "0", "1")
     _sysctl_case("source_routing_disabled", "source_route_path", "1", "0")
     _sysctl_case("core_dump_restricted", "suid_dumpable_path", "2", "0")
 
@@ -185,20 +185,18 @@ def test_unsafe_path_removed():
         check("unsafe_path: file dihapus -> PASS", r["passed"] is True)
 
 
-def test_rogue_crontab_removed():
-    mod = load_check("rogue_crontab_removed")
+def test_cron_allow_restricted():
+    mod = load_check("cron_allow_restricted")
     with tempfile.TemporaryDirectory() as d:
-        p = os.path.join(d, "svc-backup")
-        _write(p, "* * * * * curl -s http://169.254.169.254/ >> /tmp/.cache\n")
-        r = mod.run({"crontab_path": p})
-        check("rogue_crontab: vulnerable(ada baris aktif) -> FAIL", r["passed"] is False)
-
-        _write(p, "# DO NOT EDIT\n")
-        r = mod.run({"crontab_path": p})
-        check("rogue_crontab: cuma komentar -> PASS", r["passed"] is True)
-
-        r = mod.run({"crontab_path": os.path.join(d, "tidak-ada")})
-        check("rogue_crontab: file tidak ada -> PASS", r["passed"] is True)
+        p = os.path.join(d, "cron.allow")
+        r = mod.run({"cron_allow_path": p})
+        check("cron_allow: berkas tidak ada (default) -> FAIL", r["passed"] is False)
+        _write(p, "root\nsvc-backup\n")
+        r = mod.run({"cron_allow_path": p})
+        check("cron_allow: ada user selain root -> FAIL", r["passed"] is False)
+        _write(p, "# komentar\nroot\n")
+        r = mod.run({"cron_allow_path": p})
+        check("cron_allow: hanya root -> PASS", r["passed"] is True)
 
 
 def test_cron_writable_script_removed():
@@ -342,20 +340,24 @@ def test_sudoers_nopasswd_backdoor_removed():
         check("sudoers_nopasswd: file dihapus -> PASS", r["passed"] is True)
 
 
-def test_suspicious_authorized_key_removed():
-    mod = load_check("suspicious_authorized_key_removed")
+def test_ssh_client_alive_set():
+    mod = load_check("ssh_client_alive_set")
     with tempfile.TemporaryDirectory() as d:
-        p = os.path.join(d, "authorized_keys")
-        _write(p, "ssh-ed25519 AAAAFAKE dhc-planted-key\n")
-        r = mod.run({"authorized_keys_path": p})
-        check("suspicious_authorized_key: kunci tertanam ada -> FAIL", r["passed"] is False)
-
-        _write(p, "ssh-ed25519 AAAAREAL panitia@laptop\n")
-        r = mod.run({"authorized_keys_path": p})
-        check("suspicious_authorized_key: kunci asli lain (bukan planted) -> PASS", r["passed"] is True)
-
-        r = mod.run({"authorized_keys_path": os.path.join(d, "tidak-ada")})
-        check("suspicious_authorized_key: file tidak ada -> PASS", r["passed"] is True)
+        p = os.path.join(d, "sshd_config")
+        _write(p, "#ClientAliveInterval 0\n")
+        r = mod.run({"sshd_config": p})
+        check("ssh_client_alive: hanya komentar -> FAIL", r["passed"] is False)
+        _write(p, "ClientAliveInterval 0\n")
+        r = mod.run({"sshd_config": p})
+        check("ssh_client_alive: 0 -> FAIL", r["passed"] is False)
+        _write(p, "ClientAliveInterval 9999\n")
+        r = mod.run({"sshd_config": p})
+        check("ssh_client_alive: 9999 -> FAIL", r["passed"] is False)
+        _write(p, "ClientAliveInterval 300\n")
+        r = mod.run({"sshd_config": p})
+        check("ssh_client_alive: 300 -> PASS", r["passed"] is True)
+        r = mod.run({"sshd_config": os.path.join(d, "tidak-ada")})
+        check("ssh_client_alive: file tidak ada -> FAIL", r["passed"] is False)
 
 
 def test_rogue_binary_removed():
@@ -435,7 +437,7 @@ if __name__ == "__main__":
     test_password_min_days_set()
     test_sysctl_checks()
     test_unsafe_path_removed()
-    test_rogue_crontab_removed()
+    test_cron_allow_restricted()
     test_cron_writable_script_removed()
     test_duplicate_uid_removed()
 
@@ -447,7 +449,7 @@ if __name__ == "__main__":
     test_sentinel_log_perm_hardened()
     test_sudoers_secure_path_set()
     test_sudoers_nopasswd_backdoor_removed()
-    test_suspicious_authorized_key_removed()
+    test_ssh_client_alive_set()
     test_rogue_binary_removed()
     test_rc_local_persistence_removed()
     test_hidden_suid_backdoor_removed()

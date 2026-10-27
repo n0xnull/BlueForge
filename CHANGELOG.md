@@ -3,6 +3,12 @@
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog](https://keepachangelog.com),
 versi mengikuti [SemVer](https://semver.org) (TDD §24).
 
+## [Unreleased] -- penggantian 3 soal berisiko 'terjawab sendiri'
+- Ganti `icmp_redirects_disabled` -> `log_martians_enabled`, `rogue_crontab_removed` -> `cron_allow_restricted`,
+  `suspicious_authorized_key_removed` -> `ssh_client_alive_set` (default semuanya GAGAL; tak ada kopling kernel/ketergantungan plant).
+- Tambah `image/build/verify-plant.py` (dipanggil otomatis di akhir provision.sh).
+- Check lama dipindah ke `agent/checks_retired/`. Jalankan ulang `db/seed/difficulties.sql` di Supabase.
+
 ## [Unreleased]
 ### Added — v0.5 (50 soal, persiapan final lomba FITCOM Universitas Dinamika)
 - **+20 soal baru (total 50, dari 30), soal ke-31 s.d. ke-50**: hardening
